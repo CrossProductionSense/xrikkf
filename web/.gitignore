@@ -1,0 +1,11 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+node_modules/
+dist/
+*.local
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+test-results/
+e2e-artifacts/
+playwright-report/
+.playwright/
+.vitest/

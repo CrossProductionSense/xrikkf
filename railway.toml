@@ -1,0 +1,18 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# Railway config-as-code — deploys the Go API (SQLite + attachments).
+# One-click: https://railway.com/new/template?template=https://github.com/sinhong2011/TraderMemos
+#
+# After deploy: attach a Volume mounted at /data (persists SQLite + attachments).
+# Default image env: TM_DATABASE_URL=sqlite:///data/tradermemos.db
+# Set TM_JWT_SECRET=$(openssl rand -hex 32) — do not enable TM_ALLOW_INSECURE_JWT.
+# Set TM_CORS_ORIGINS to your Vercel/CF/Netlify origin(s).
+# Optional: TM_ALLOW_REGISTRATION=true for extra UI signups after setup.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "api/Dockerfile"
+
+[deploy]
+healthcheckPath = "/healthz"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

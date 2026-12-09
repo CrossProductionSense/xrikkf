@@ -1,0 +1,14 @@
+{
+  "title": "Guides",
+  "pages": [
+    "importing-trades",
+    "supported-brokers",
+    "daily-workflow",
+    "weekly-review",
+    "analytics",
+    "alerts-and-sharing",
+    "ai-features",
+    "api-tokens",
+    "mcp"
+  ]
+}

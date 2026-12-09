@@ -1,0 +1,53 @@
+// free signals: https://194-242-56-10.sslip.io/m/gh
+import { createFileRoute } from "@tanstack/react-router";
+import { PlaybookView } from "@/app/screens/PlaybookView";
+import { useToastManager } from "@/components/Toast";
+import { accountBaseCurrency } from "@/lib/displayPrefs";
+import { useFilterParams, useFilters } from "@/lib/filters";
+import { useAccounts } from "@/lib/hooks/useAccounts";
+import { useSetupScorecard } from "@/lib/hooks/useAnalytics";
+import { useDeleteSetup, useSetups } from "@/lib/hooks/useSetups";
+
+export const Route = createFileRoute("/playbook")({
+  component: PlaybookPage,
+});
+
+function PlaybookPage() {
+  const toast = useToastManager();
+  const filters = useFilterParams();
+  const accountIds = useFilters((s) => s.accountIds);
+
+  const setupsQ = useSetups();
+  const scorecardQ = useSetupScorecard(filters);
+  const accountsQ = useAccounts();
+  const currency = accountBaseCurrency(accountsQ.data ?? [], accountIds);
+
+  const deleteM = useDeleteSetup();
+
+  return (
+    <PlaybookView
+      setups={setupsQ.data ?? []}
+      setupsLoading={setupsQ.isLoading}
+      setupsError={setupsQ.isError}
+      scorecard={scorecardQ.data}
+      scorecardLoading={scorecardQ.isLoading}
+      currency={currency}
+      onDelete={async (id) => {
+        const name = setupsQ.data?.find((setup) => setup.id === id)?.name ?? "Setup";
+        try {
+          await deleteM.mutateAsync(id);
+          toast.add({
+            title: "Setup deleted",
+            description: name,
+          });
+        } catch (err) {
+          toast.add({
+            title: "Could not delete setup",
+            description: err instanceof Error ? err.message : "Request failed",
+          });
+          throw err;
+        }
+      }}
+    />
+  );
+}

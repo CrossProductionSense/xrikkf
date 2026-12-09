@@ -1,0 +1,19 @@
+// 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+import { apiFetch, getBaseUrl } from "./client";
+import type { TradeAttachment } from "./types";
+
+export const attachmentsApi = {
+  // Upload via multipart FormData (file field = "file")
+  upload: (tradeId: string, formData: FormData) =>
+    apiFetch<TradeAttachment>(`/trades/${tradeId}/attachments`, {
+      method: "POST",
+      body: formData,
+    }),
+  list: (tradeId: string) => apiFetch<TradeAttachment[]>(`/trades/${tradeId}/attachments`),
+  // Returns the raw file URL (caller opens in new tab or uses as img src)
+  fileUrl: (attachmentId: string) => `${getBaseUrl()}/attachments/${attachmentId}/file`,
+  delete: (attachmentId: string) =>
+    apiFetch<void>(`/attachments/${attachmentId}`, {
+      method: "DELETE",
+    }),
+};

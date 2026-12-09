@@ -1,0 +1,476 @@
+/* 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh */
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+@import 'fumadocs-openapi/css/preset.css';
+
+/* TraderMemos blue primary — matches web/src/global.css. The brand blue is
+   dark enough that white-on-primary clears WCAG AA (6.0:1) in both schemes,
+   so unlike the earlier bright blue there is no light/dark split here and
+   primary-foreground stays near-white on both. */
+@theme {
+  --color-fd-primary: oklch(0.5013 0.1428 252.49);
+  --color-fd-primary-foreground: oklch(0.985 0 0);
+  --color-fd-ring: oklch(0.5013 0.1428 252.49);
+  --color-fd-muted-foreground: oklch(0.5 0 0);
+  --radius: 0.625rem;
+  /* DESIGN.md floor: 11px is the smallest step */
+  --text-2xs: 0.6875rem;
+}
+
+/* P&L domain colors — mirror web app profit/loss tokens */
+:root {
+  /* Candle ink — the web app's chart-accent: brand blue in light, blue-500 in dark */
+  --tm-ink: oklch(0.5013 0.1428 252.49);
+  --tm-profit: oklch(0.52 0.14 152);
+  --tm-loss: oklch(0.55 0.19 25);
+}
+
+.dark {
+  --color-fd-primary: oklch(0.5013 0.1428 252.49);
+  --color-fd-primary-foreground: oklch(0.985 0 0);
+  --color-fd-ring: oklch(0.5013 0.1428 252.49);
+  --color-fd-muted-foreground: oklch(0.708 0 0);
+  --tm-ink: oklch(0.623 0.214 259.815);
+  --tm-profit: oklch(0.76 0.15 155);
+  --tm-loss: oklch(0.68 0.19 25);
+}
+
+@theme inline {
+  --color-tm-ink: var(--tm-ink);
+  --color-tm-profit: var(--tm-profit);
+  --color-tm-loss: var(--tm-loss);
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html {
+  scrollbar-gutter: stable;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  @apply tabular-nums;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* ---------- Marketing landing page ---------- */
+
+@keyframes tm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tm-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tm-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Hero load sequence — stagger with --tm-delay */
+.tm-fade-up {
+  animation: tm-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--tm-delay, 0s);
+}
+
+/* Equity curve draws itself, then the area fill and annotations appear */
+.tm-curve-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tm-draw 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.25s forwards;
+}
+
+.tm-curve-fill {
+  opacity: 0;
+  animation: tm-fade 1.4s ease-out 1.5s forwards;
+}
+
+.tm-annot {
+  opacity: 0;
+  animation: tm-fade 0.6s ease-out both;
+  animation-delay: var(--tm-delay, 1.8s);
+}
+
+.tm-ticker-track {
+  animation: tm-ticker 40s linear infinite;
+}
+
+/* Chart-axis grid behind the hero */
+.tm-hero-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-fd-foreground) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-fd-foreground) 5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 56px 56px;
+  mask-image: radial-gradient(90% 80% at 55% 10%, black, transparent 78%);
+}
+
+/* Blinking caret for the typed terminal */
+@keyframes tm-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.tm-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--color-fd-primary);
+  animation: tm-blink 1s step-end infinite;
+}
+
+/* Tailwind-site style hatched gutters outside the content frame. The frame is
+   near-full-bleed (capped at 96rem), so the rails stay thin on laptops and
+   only grow on very wide monitors. */
+.tm-gutter {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  width: max(1.5rem, calc((100vw - 96rem) / 2));
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    315deg,
+    color-mix(in oklab, var(--color-fd-foreground) 5%, transparent) 0,
+    color-mix(in oklab, var(--color-fd-foreground) 5%, transparent) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+}
+
+@media (max-width: 40rem) {
+  .tm-gutter {
+    display: none;
+  }
+}
+
+/* ---------- Effect layer (token-driven) ---------- */
+
+/* Light pulse traveling along the hero equity curve. dasharray period (0.06 +
+   2) exceeds the normalized path length of 1, so outside the sweep the dash
+   sits entirely off-path and the curve rests between pulses. */
+.tm-curve-pulse {
+  stroke-dasharray: 0.06 2;
+  stroke-dashoffset: 0.06;
+  filter: drop-shadow(0 0 5px var(--color-fd-primary));
+  animation: tm-curve-pulse 6s linear 2.8s infinite;
+}
+
+@keyframes tm-curve-pulse {
+  0% {
+    stroke-dashoffset: 0.06;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* Cursor-tracking glow card — coordinates arrive via --tm-x/--tm-y (see
+   components/landing/effects.tsx). ::before is a 1px gradient ring (padding +
+   xor mask), ::after a soft interior wash. */
+.tm-glow-card {
+  position: relative;
+}
+
+.tm-glow-card::before,
+.tm-glow-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.tm-glow-card::before {
+  padding: 1px;
+  background: radial-gradient(
+    220px circle at var(--tm-x, 50%) var(--tm-y, 50%),
+    color-mix(in oklch, var(--color-fd-primary) 55%, transparent),
+    transparent 75%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.tm-glow-card::after {
+  background: radial-gradient(
+    320px circle at var(--tm-x, 50%) var(--tm-y, 50%),
+    color-mix(in oklch, var(--color-fd-primary) 7%, transparent),
+    transparent 70%
+  );
+}
+
+.tm-glow-card:hover::before,
+.tm-glow-card:hover::after {
+  opacity: 1;
+}
+
+/* Glare sweep across framed screenshots on hover */
+.tm-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgb(255 255 255 / 0.05) 47%,
+    rgb(255 255 255 / 0.14) 50%,
+    rgb(255 255 255 / 0.05) 53%,
+    transparent 58%
+  );
+  transform: translateX(-130%);
+}
+
+.group:hover > .tm-glare {
+  transform: translateX(130%);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tm-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+/* ---------- Homepage revamp ---------- */
+
+/* Candle field rises left to right once, then the journal note pins */
+@keyframes tm-candle-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.tm-candle {
+  transform-box: fill-box;
+  animation: tm-candle-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tm-note {
+  opacity: 0;
+  animation: tm-fade 0.6s ease-out 1.5s forwards;
+}
+
+/* Pointer spotlight over the hero canvas (coords from <Spotlight>) */
+.tm-spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -15;
+  pointer-events: none;
+  background: radial-gradient(
+    520px circle at var(--tm-sx, 50%) var(--tm-sy, 0%),
+    color-mix(in oklch, var(--color-fd-primary) 16%, transparent),
+    transparent 70%
+  );
+  transition: background 0.2s;
+}
+
+/* Slow-drifting brand aurora behind the headline */
+@keyframes tm-aurora {
+  0%,
+  100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, 3%, 0) scale(1.08);
+  }
+}
+
+.tm-aurora::before,
+.tm-aurora::after {
+  content: '';
+  position: absolute;
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.35;
+  animation: tm-aurora 18s ease-in-out infinite;
+}
+
+.tm-aurora::before {
+  top: -30%;
+  left: 5%;
+  background: var(--color-fd-primary);
+}
+
+.tm-aurora::after {
+  top: -20%;
+  right: 0;
+  background: var(--tm-profit);
+  opacity: 0.16;
+  animation-delay: -9s;
+  animation-direction: reverse;
+}
+
+/* Second headline line in a brand ink gradient */
+.tm-ink-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-fd-primary) 0%,
+    color-mix(in oklch, var(--color-fd-primary) 55%, var(--tm-profit)) 55%,
+    var(--tm-profit) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
+}
+
+.dark .tm-ink-gradient {
+  background-image: linear-gradient(100deg, oklch(0.72 0.15 252) 0%, var(--tm-profit) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Kicker pill + primary CTA sheen */
+@keyframes tm-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  60%,
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.tm-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.35) 50%,
+    transparent 65%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: tm-shimmer 3.6s ease-in-out 1.2s infinite;
+}
+
+.tm-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.tm-cta:hover::after {
+  transform: translateX(120%);
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Bento cards lift a touch on hover */
+.tm-lift {
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s;
+}
+
+@media (hover: hover) {
+  .tm-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -20px color-mix(in oklch, var(--color-fd-primary) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-candle,
+  .tm-note,
+  .tm-aurora::before,
+  .tm-aurora::after,
+  .tm-shimmer {
+    animation: none;
+  }
+  .tm-note {
+    opacity: 1;
+  }
+  .tm-cta::after {
+    display: none;
+  }
+  .tm-lift:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-fade-up,
+  .tm-curve-fill,
+  .tm-annot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .tm-curve-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .tm-ticker-track {
+    animation: none;
+  }
+  .tm-caret {
+    animation: none;
+    opacity: 0;
+  }
+  .tm-curve-pulse,
+  .tm-glare {
+    display: none;
+  }
+}

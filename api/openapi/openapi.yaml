@@ -1,0 +1,3121 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+openapi: 3.1.0
+info:
+  title: TraderMemos API
+  version: 1.0.0
+  description: |
+    Self-hosted trading journal API.
+
+    Authenticate with either:
+    - A short-lived session JWT from `POST /api/v1/auth/login` (web app)
+    - A personal access token (`tm_pat_…`) from Settings → API or `POST /api/v1/access-tokens`
+
+    Send the secret as `Authorization: Bearer <token>`.
+servers:
+  - url: /
+    description: This API host
+tags:
+  - name: Health
+  - name: Auth
+  - name: Access tokens
+  - name: MCP
+    description: |
+      Model Context Protocol endpoint for external AI assistants (Grok via the
+      xAI API or Grok Build, Claude, ChatGPT, Cursor, …). Off until the account
+      owner enables it; read-only until they also allow writes.
+  - name: Share links
+  - name: Accounts
+  - name: Trades
+  - name: Executions
+  - name: Cash
+  - name: Import
+  - name: Export
+  - name: Analytics
+  - name: Tags
+  - name: Setups
+  - name: Notes
+  - name: Routines
+  - name: Missed trades
+  - name: Trading system
+  - name: Alerts
+  - name: Admin
+paths:
+  /healthz:
+    get:
+      tags: [Health]
+      summary: Health check
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  version:
+                    type: string
+                  go:
+                    type: string
+                  commit:
+                    type: string
+
+  /api/v1/system/info:
+    get:
+      tags: [Health]
+      summary: Server build and runtime info
+      operationId: getSystemInfo
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: string
+                    example: 0.1.10
+                  commit:
+                    type: string
+                  build_time:
+                    type: string
+                    format: date-time
+                  go:
+                    type: string
+                  started_at:
+                    type: string
+                    format: date-time
+                  uptime_sec:
+                    type: integer
+                  db_driver:
+                    type: string
+                    enum: [sqlite, postgres]
+                  features:
+                    type: object
+                    additionalProperties:
+                      type: boolean
+
+  /api/v1/setup/status:
+    get:
+      tags: [Auth]
+      summary: Setup / registration status
+      operationId: getSetupStatus
+      security: []
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetupStatus"
+
+  /api/v1/setup:
+    post:
+      tags: [Auth]
+      summary: Complete first-user setup
+      operationId: completeSetup
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetupRequest"
+      responses:
+        "201":
+          description: Owner created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      operationId: refresh
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register (when registration is open)
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/access-tokens/{id}/uses:
+    get:
+      tags: [Access tokens]
+      summary: Where a token has been used from
+      description: >-
+        `last_used_at` on the token answers "recently?"; this answers "by
+        what?", which is the question you ask when a token might have leaked.
+
+
+        Rows are appended when the client looks new — a different IP or
+        user-agent, or the same one after ten minutes — so a token driving a
+        cron writes one row, not one per request. The newest 50 per token are
+        kept. Scoped to the calling user: another user's token id returns an
+        empty list, not an error.
+      operationId: listAccessTokenUses
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [used_at, ip, user_agent]
+                  properties:
+                    used_at: { type: string, format: date-time }
+                    ip: { type: string }
+                    user_agent:
+                      type: string
+                      description: Raw and unparsed — the full string is what you match your own tooling against.
+
+  /api/v1/me:
+    get:
+      tags: [Auth]
+      summary: The signed-in user
+      operationId: getMe
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/me/password:
+    put:
+      tags: [Auth]
+      summary: Change your own password
+      description: >-
+        Re-hashes after verifying the current password. Every refresh token
+        minted against the old password stops working, so other devices are
+        signed out at their next refresh; a fresh pair is returned so the
+        caller is not. Access tokens already issued remain valid until they
+        expire (15 minutes).
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password:
+                  type: string
+                new_password:
+                  type: string
+      responses:
+        "200":
+          description: New token pair for this caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/me/totp/start:
+    post:
+      tags: [Auth]
+      summary: Begin authenticator setup
+      description: >-
+        Mints a candidate secret and its otpauth:// URL. Nothing is stored
+        until /me/totp/confirm proves a code can be read from it, so the
+        client holds the candidate between the two calls.
+      operationId: startTotp
+      responses:
+        "200":
+          description: Candidate secret
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauth_url]
+                properties:
+                  secret:
+                    type: string
+                    description: Base32, for manual entry when a QR cannot be scanned.
+                  otpauth_url: { type: string }
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/me/totp/confirm:
+    post:
+      tags: [Auth]
+      summary: Finish authenticator setup
+      operationId: confirmTotp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret, code]
+              properties:
+                secret: { type: string }
+                code: { type: string }
+      responses:
+        "204": { description: Enabled }
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/me/totp/disable:
+    post:
+      tags: [Auth]
+      summary: Turn off two-factor
+      description: >-
+        Requires the password as well as a current code, so a borrowed
+        unlocked session cannot strip the factor. POST rather than DELETE
+        because it carries a body.
+
+
+        If the authenticator is lost, the recovery path is shell access to
+        the server: `tradermemos disable-totp --email you@example.com`.
+        There are deliberately no recovery codes to store or lose.
+      operationId: disableTotp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, code]
+              properties:
+                password: { type: string }
+                code: { type: string }
+      responses:
+        "204": { description: Disabled }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/access-tokens:
+    get:
+      tags: [Access tokens]
+      summary: List personal access tokens
+      operationId: listAccessTokens
+      responses:
+        "200":
+          description: Tokens (secrets never included)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccessToken"
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [Access tokens]
+      summary: Create a personal access token
+      description: |
+        Returns the full `token` secret **once**. Store it securely; it cannot be retrieved again.
+        Omit `expires_in_days` for a never-expiring token, or pass `30`, `90`, or `365`.
+      operationId: createAccessToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+                expires_in_days:
+                  type: integer
+                  enum: [30, 90, 365]
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AccessToken"
+                  - type: object
+                    required: [token]
+                    properties:
+                      token:
+                        type: string
+                        description: Full secret (`tm_pat_…`); shown only on create
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/access-tokens/{id}:
+    delete:
+      tags: [Access tokens]
+      summary: Revoke a personal access token
+      operationId: revokeAccessToken
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Revoked
+        "404":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/settings/mcp:
+    get:
+      tags: [MCP]
+      summary: Get MCP access settings
+      operationId: getMcpSettings
+      responses:
+        "200":
+          description: Current settings (both switches default to off)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpSettings"
+        "401":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [MCP]
+      summary: Change MCP access settings
+      description: |
+        Requires a signed-in **session**. A personal access token gets
+        `403 session_required`, so a token handed to an assistant can never
+        turn on its own write access.
+      operationId: putMcpSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled, allow_writes]
+              properties:
+                enabled:
+                  type: boolean
+                  description: Let personal access tokens connect over MCP.
+                allow_writes:
+                  type: boolean
+                  description: Expose write tools (log executions, edit/delete trades and notes).
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpSettings"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/mcp:
+    post:
+      tags: [MCP]
+      summary: MCP Streamable HTTP endpoint
+      description: |
+        JSON-RPC 2.0 over [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http),
+        stateless, with `application/json` responses. Point an MCP client at
+        this URL instead of calling it by hand.
+
+        **Authentication:** a personal access token only —
+        `Authorization: Bearer tm_pat_…` (a bare `tm_pat_…` is also accepted).
+        Session JWTs are refused. Responses: `401` missing/invalid/revoked
+        token (with `WWW-Authenticate: Bearer`), `403 mcp_disabled` when the
+        owner has not enabled MCP. The whole endpoint 404s when the instance
+        runs with `TM_MCP_ENABLED=false`.
+
+        **Tools (always):** `get_connection_info`, `list_accounts`,
+        `list_trades`, `get_trade`, `get_analytics`, `list_notes`, `get_note`,
+        `list_tags`, `list_setups`.
+
+        **Tools (only with `allow_writes`):** `log_execution`,
+        `update_trade_journal`, `delete_trade`, `create_note`, `update_note`,
+        `delete_note`.
+
+        Each tool replays the matching REST endpoint with the caller's token,
+        so results, validation and user scoping are identical to this API.
+        Tool annotations are UI hints; permissions are enforced server-side.
+      operationId: mcp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: A JSON-RPC 2.0 request (e.g. `initialize`, `tools/list`, `tools/call`).
+              example:
+                jsonrpc: "2.0"
+                id: 1
+                method: tools/list
+      responses:
+        "200":
+          description: JSON-RPC response
+          content:
+            application/json:
+              schema:
+                type: object
+        "202":
+          description: Notification accepted
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/share-links:
+    get:
+      tags: [Share links]
+      summary: List share links
+      description: All endpoints under this tag 404 unless `TM_SHARE_LINKS_ENABLED=true`.
+      operationId: listShareLinks
+      responses:
+        "200":
+          description: Active share links (token included so the URL can be re-copied)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShareLink"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [Share links]
+      summary: Create a share link
+      description: |
+        Mints a revocable public link for a read-only performance summary.
+        Omit `expires_in_days` for the 90-day default; `0` means never expires.
+        With `show_amounts` false (the default) the public payload carries
+        ratios and shape only — no absolute money amounts.
+      operationId: createShareLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                account_id:
+                  type: string
+                  description: Limit the link to one account (empty = all)
+                from:
+                  type: string
+                  format: date-time
+                to:
+                  type: string
+                  format: date-time
+                tz:
+                  type: string
+                  description: IANA timezone for day/month bucketing
+                show_amounts:
+                  type: boolean
+                currency:
+                  type: string
+                  description: Currency label for amounts when `show_amounts`
+                expires_in_days:
+                  type: integer
+                  minimum: 0
+                  maximum: 730
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareLink"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/share-links/{id}:
+    delete:
+      tags: [Share links]
+      summary: Revoke a share link
+      operationId: revokeShareLink
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Revoked
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/public/share/{token}:
+    get:
+      tags: [Share links]
+      summary: Public share summary
+      description: |
+        The page behind a share link. Unauthenticated by design and rate-limited.
+        Disabled, unknown, revoked, and expired links all answer the same 404.
+        The payload is a dedicated aggregate (never trade rows or account
+        names); money fields appear only when the link allows amounts.
+      operationId: getPublicShare
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Aggregate performance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicShareSummary"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/accounts:
+    get:
+      tags: [Accounts]
+      summary: List accounts
+      operationId: listAccounts
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [Accounts]
+      summary: Create account
+      operationId: createAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAccount"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /api/v1/accounts/{id}:
+    get:
+      tags: [Accounts]
+      summary: Get account
+      operationId: getAccount
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [Accounts]
+      summary: Update account
+      operationId: updateAccount
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                broker:
+                  type: string
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+    delete:
+      tags: [Accounts]
+      summary: Delete account
+      operationId: deleteAccount
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Deleted
+
+  /api/v1/trades:
+    get:
+      tags: [Trades]
+      summary: List trades
+      operationId: listTrades
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Trades
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+
+  /api/v1/trades/{id}:
+    get:
+      tags: [Trades]
+      summary: Get trade
+      operationId: getTrade
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Trade
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [Trades]
+      summary: Update trade journal fields
+      operationId: patchTrade
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Updated
+    delete:
+      tags: [Trades]
+      summary: Delete trade
+      operationId: deleteTrade
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Deleted
+
+  /api/v1/executions:
+    get:
+      tags: [Executions]
+      summary: List executions
+      operationId: listExecutions
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+      responses:
+        "200":
+          description: Executions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+    post:
+      tags: [Executions]
+      summary: Create execution
+      operationId: createExecution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "201":
+          description: Created
+
+  /api/v1/executions/{id}:
+    patch:
+      tags: [Executions]
+      summary: Update execution
+      operationId: updateExecution
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Updated
+    delete:
+      tags: [Executions]
+      summary: Delete execution
+      operationId: deleteExecution
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Deleted
+
+  /api/v1/cash-transactions:
+    get:
+      tags: [Cash]
+      summary: List cash transactions
+      operationId: listCash
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+      responses:
+        "200":
+          description: Cash transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+    post:
+      tags: [Cash]
+      summary: Create cash transaction
+      operationId: createCash
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "201":
+          description: Created
+
+  /api/v1/cash-transactions/{id}:
+    put:
+      tags: [Cash]
+      summary: Update cash transaction
+      operationId: updateCash
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Updated
+    delete:
+      tags: [Cash]
+      summary: Delete cash transaction
+      operationId: deleteCash
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Deleted
+
+  /api/v1/imports:
+    get:
+      tags: [Import]
+      summary: List import batches
+      operationId: listImports
+      responses:
+        "200":
+          description: Import batches, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImportBatch"
+    post:
+      tags: [Import]
+      summary: Preview an import (parse-only, no batch created)
+      description: |
+        Parses the upload and returns headers, sample rows, and a suggested
+        column mapping — nothing is written. Accepted uploads:
+
+        - **Fill CSV** — one row per execution. Known broker exports are
+          detected from the header signature (`detected_broker`) and pre-fill
+          the mapping and `suggested_source_tz`.
+        - **Journal CSV** — one row per finished trade (Stonk Journal-style);
+          detected as `format: journal_trades`, no mapping step.
+        - **MetaTrader statement** — the MT5 Trade History Report
+          (XLSX/HTML) or MT4 Statement / Account History (HTML), detected from
+          content (`source: statement`); parsed positionally, no mapping.
+          `suggested_source_tz` is the MetaTrader server-time convention
+          (`Europe/Athens`), never UTC.
+        - **JSON backup** — a TraderMemos export; `account_id` may be omitted
+          and is matched (or deferred to commit as `pending_account`) from the
+          backup's account metadata. CSV/statement uploads require `account_id`.
+
+        Uploads are limited to `TM_IMPORT_MAX_BYTES` (default 10 MiB) → 413.
+      operationId: previewImport
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                account_id:
+                  type: string
+                  description: Target account. Optional for JSON backups only.
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreview"
+
+  /api/v1/imports/commit:
+    post:
+      tags: [Import]
+      summary: Commit an import in one step (no prior batch)
+      description: |
+        Creates the import batch and commits it in one call — the flow the web
+        client uses after a parse-only preview. For JSON backups without
+        `account_id`, the account is matched from backup metadata or created.
+        The whole commit is one transaction; on failure the batch is marked
+        `failed` and no rows are written.
+      operationId: commitImportFresh
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ImportCommitForm"
+      responses:
+        "200":
+          description: Committed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /api/v1/imports/{id}/commit:
+    post:
+      tags: [Import]
+      summary: Commit a previously created import batch
+      description: Re-upload the same file and commit it against an existing pending batch.
+      operationId: commitImport
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ImportCommitForm"
+      responses:
+        "200":
+          description: Committed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /api/v1/imports/{id}:
+    delete:
+      tags: [Import]
+      summary: Reverse an import batch
+      description: |
+        Deletes the batch's executions, marks the batch `reversed`, and
+        regroups the account's trades. Journal annotations on surviving trades
+        are unaffected.
+      operationId: deleteImport
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Reversed
+
+  /api/v1/exports:
+    get:
+      tags: [Export]
+      summary: Export journal data
+      operationId: exportJournal
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, json]
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+      responses:
+        "200":
+          description: Export payload
+
+  /api/v1/analytics/summary:
+    get:
+      tags: [Analytics]
+      summary: P&L summary
+      operationId: analyticsSummary
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - $ref: "#/components/parameters/TzQuery"
+        - $ref: "#/components/parameters/SideQuery"
+        - $ref: "#/components/parameters/DurationQuery"
+        - $ref: "#/components/parameters/DateBasisQuery"
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/v1/analytics/daily:
+    get:
+      tags: [Analytics]
+      summary: Daily P&L
+      operationId: analyticsDaily
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - $ref: "#/components/parameters/TzQuery"
+        - $ref: "#/components/parameters/SideQuery"
+        - $ref: "#/components/parameters/DurationQuery"
+        - $ref: "#/components/parameters/DateBasisQuery"
+      responses:
+        "200":
+          description: Daily rows
+
+  /api/v1/analytics/behavior:
+    get:
+      tags: [Analytics]
+      summary: Behavioral pattern report (revenge trading, overconfidence, loss aversion)
+      operationId: analyticsBehavior
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - $ref: "#/components/parameters/TzQuery"
+        - $ref: "#/components/parameters/SideQuery"
+        - $ref: "#/components/parameters/DurationQuery"
+        - $ref: "#/components/parameters/DateBasisQuery"
+      responses:
+        "200":
+          description: Behavior report
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/v1/analytics/equity-curve:
+    get:
+      tags: [Analytics]
+      summary: Equity curve
+      operationId: analyticsEquityCurve
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - $ref: "#/components/parameters/TzQuery"
+        - $ref: "#/components/parameters/SideQuery"
+        - $ref: "#/components/parameters/DurationQuery"
+        - $ref: "#/components/parameters/DateBasisQuery"
+      responses:
+        "200":
+          description: Equity points
+
+  /api/v1/analytics/edge-score:
+    get:
+      tags: [Analytics]
+      summary: Edge Score
+      description: >-
+        Versioned 0-100 composite of win rate, profit factor, payoff, drawdown,
+        recovery and consistency. Each component scales linearly to a documented
+        full-marks threshold; `score` is null below `min_trades` closed trades.
+        Drawdown is measured on trade P&L against the capital in the account.
+      operationId: analyticsEdgeScore
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - $ref: "#/components/parameters/TzQuery"
+        - $ref: "#/components/parameters/SideQuery"
+        - $ref: "#/components/parameters/DurationQuery"
+        - $ref: "#/components/parameters/DateBasisQuery"
+      responses:
+        "200":
+          description: Edge Score with per-component scores, weights and raw inputs
+
+  /api/v1/analytics/setup-scorecard:
+    get:
+      tags: [Analytics]
+      summary: Setup scorecard
+      description: >-
+        Scores each playbook setup on the filtered closed trades, grouped by the
+        trade's main setup. Stats are in R when at least 60% of a setup's trades
+        carry an initial risk (`basis: r`), else in account currency. `ci_low` /
+        `ci_high` are a 95% interval on the mean; `clean_mean` excludes every
+        trade the mistake tax charges (mistake tags, broken risk rules, revenge
+        and oversized entries). `verdict` is one of edge, execution, promising,
+        watch, unproven or bleeding. Trades with no setup come back as `none`.
+      operationId: analyticsSetupScorecard
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - $ref: "#/components/parameters/TzQuery"
+        - $ref: "#/components/parameters/SideQuery"
+        - $ref: "#/components/parameters/DurationQuery"
+        - $ref: "#/components/parameters/DateBasisQuery"
+      responses:
+        "200":
+          description: Scored setups (sorted by verdict, then mean) and the no-setup bucket
+
+  /api/v1/analytics/mistake-tax:
+    get:
+      tags: [Analytics]
+      summary: Mistake tax
+      description: >-
+        Prices the filtered closed trades that came from a mistake — a mistake
+        tag, a broken risk rule (over max risk, past the daily loss limit, over
+        the daily trade limit, past the losing-streak limit) or a detected
+        revenge / overconfidence entry. `total_cost` counts each flagged trade's
+        loss once; winners among them are reported as `lucky_wins`, never
+        netted against the cost. `sources` total each reason (a trade counts
+        under every reason it has). `series` trends the cost by week for ranges
+        up to about three months, else by month, in market time.
+        `unreviewed_ids` are losers with no flag and no note.
+      operationId: analyticsMistakeTax
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - $ref: "#/components/parameters/TzQuery"
+        - $ref: "#/components/parameters/SideQuery"
+        - $ref: "#/components/parameters/DurationQuery"
+        - $ref: "#/components/parameters/DateBasisQuery"
+      responses:
+        "200":
+          description: Total cost, per-source rows with trade ids, and a cost series
+
+  /api/v1/reviews/inbox:
+    get:
+      tags: [Analytics]
+      summary: Review inbox
+      description: >-
+        Closed trades with no execution grade (`trade_quality`) from the last
+        `window_days` (default 14, max 90), newest first, as list trades. A
+        trade counts as reviewed once it has a grade. `backlog` counts older
+        ungraded trades that close after any dismissed cutoff.
+      operationId: reviewInbox
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - name: window_days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 90 }
+      responses:
+        "200":
+          description: "`{items, window_days, backlog}`"
+
+  /api/v1/reviews/dismiss-backlog:
+    post:
+      tags: [Analytics]
+      summary: Dismiss review backlog
+      description: >-
+        Stops counting every ungraded trade older than the window (nothing is
+        graded). Stored as the `reviewBacklogCutoff` preference.
+      operationId: dismissReviewBacklog
+      parameters:
+        - name: window_days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 90 }
+      responses:
+        "200":
+          description: "`{cutoff}`"
+
+  /api/v1/focus/current:
+    get:
+      tags: [Notes]
+      summary: This week's focus
+      description: >-
+        The bullet items (max 3) under "Focus for next week" in the latest
+        weekly review note dated before this week's Monday (market timezone),
+        looking back two weeks. `items` is empty when no review set a focus.
+      operationId: currentFocus
+      responses:
+        "200":
+          description: "`{week_start, items, note_id, note_title}`"
+
+  /api/v1/focus/history:
+    get:
+      tags: [Notes]
+      summary: Focus kept, week by week
+      description: >-
+        Each weekly review's "Last week's focus" checklist, scored: a ticked
+        box is kept, an unticked one is not. One entry per week (the latest
+        review in it), newest first, for reviews dated between `from` and `to`
+        — every review when neither is given. Reviews without that
+        checklist are not scored weeks.
+      operationId: focusHistory
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: "`{weeks: [{week_start, items: [{text, kept}], note_id, note_title}], items_total, items_kept, weeks_all_kept}`"
+
+  /api/v1/tags:
+    get:
+      tags: [Tags]
+      summary: List tags
+      operationId: listTags
+      responses:
+        "200":
+          description: Tags
+    post:
+      tags: [Tags]
+      summary: Create tag
+      operationId: createTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                color:
+                  type: string
+                kind:
+                  type: string
+      responses:
+        "201":
+          description: Created
+
+  /api/v1/setups:
+    get:
+      tags: [Setups]
+      summary: List playbook setups
+      operationId: listSetups
+      responses:
+        "200":
+          description: Setups
+    post:
+      tags: [Setups]
+      summary: Create setup
+      operationId: createSetup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "201":
+          description: Created
+
+  /api/v1/notes:
+    get:
+      tags: [Notes]
+      summary: List journal notes
+      operationId: listNotes
+      parameters:
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+      responses:
+        "200":
+          description: Notes
+    post:
+      tags: [Notes]
+      summary: Create note
+      operationId: createNote
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "201":
+          description: Created
+
+  /api/v1/routines:
+    get:
+      tags: [Routines]
+      summary: List active routine items
+      description: >-
+        Active items ordered by stage (pre, during, post) then position. The
+        first call seeds items from the daily checklist template (pre-session,
+        Monday to Friday) and imports ticked `- [x]` lines from daily logs as
+        history.
+      operationId: listRoutines
+      parameters:
+        - name: day
+          in: query
+          description: The caller's local calendar day (YYYY-MM-DD); defaults to the UTC date.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: "`{items: [{id, title, stage, weekdays, position, start_day}]}`; weekdays are 0 (Sunday) to 6"
+    post:
+      tags: [Routines]
+      summary: Create routine item
+      operationId: createRoutine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, stage, weekdays]
+              properties:
+                title:
+                  type: string
+                stage:
+                  type: string
+                  enum: [pre, during, post]
+                weekdays:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 0
+                    maximum: 6
+                day:
+                  type: string
+                  format: date
+                  description: First local day the item is on the list.
+      responses:
+        "201":
+          description: Created
+  /api/v1/routines/order:
+    put:
+      tags: [Routines]
+      summary: Reorder routine items
+      operationId: orderRoutines
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "204":
+          description: Reordered
+  /api/v1/routines/{id}:
+    patch:
+      tags: [Routines]
+      summary: Edit routine item
+      description: >-
+        A title edit is in place. A stage or weekdays edit never rewrites past
+        days: the item ends on `day` and a successor (new id, returned) carries
+        the new schedule from `day` on, taking that day's ticks.
+      operationId: updateRoutine
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                stage:
+                  type: string
+                  enum: [pre, during, post]
+                weekdays:
+                  type: array
+                  items:
+                    type: integer
+                day:
+                  type: string
+                  format: date
+      responses:
+        "200":
+          description: The item (or its successor)
+    delete:
+      tags: [Routines]
+      summary: Retire routine item
+      description: Removes the item from `day` on; earlier days keep it and its ticks.
+      operationId: archiveRoutine
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - name: day
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "204":
+          description: Retired
+  /api/v1/routines/day/{day}:
+    get:
+      tags: [Routines]
+      summary: One day's routine
+      operationId: getRoutineDay
+      parameters:
+        - name: day
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: "`{day, items: [... , done], total, done}`"
+  /api/v1/routines/day/{day}/items/{id}:
+    put:
+      tags: [Routines]
+      summary: Tick or untick an item on a day
+      description: Idempotent both ways. Returns the day.
+      operationId: checkRoutine
+      parameters:
+        - name: day
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties:
+                done:
+                  type: boolean
+      responses:
+        "200":
+          description: The day
+  /api/v1/routines/history:
+    get:
+      tags: [Routines]
+      summary: Routine completion history
+      description: >-
+        Per-day done/total over [from, to] (defaults to the 13 weeks ending
+        `to`), overall completion rate, current streak (`to` is today) and
+        per-stage totals. At most 400 days.
+      operationId: routineHistory
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: History
+
+  /api/v1/missed-trades:
+    get:
+      tags: [Missed trades]
+      summary: List missed trades
+      description: Setups seen and not taken, newest first. Never part of trade stats.
+      operationId: listMissedTrades
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+      responses:
+        "200":
+          description: Missed trades, each with `planned_r` and `r` (what it would have made)
+    post:
+      tags: [Missed trades]
+      summary: Log a missed trade
+      operationId: createMissedTrade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MissedTradeInput"
+      responses:
+        "201":
+          description: Created
+  /api/v1/missed-trades/summary:
+    get:
+      tags: [Missed trades]
+      summary: What the misses would have made
+      description: >-
+        R left on the table (target hits at planned R), R avoided (stop-outs at
+        -1R), net R, and both grouped by reason and by setup.
+      operationId: missedTradeSummary
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+      responses:
+        "200":
+          description: Summary
+  /api/v1/missed-trades/{id}:
+    put:
+      tags: [Missed trades]
+      summary: Replace a missed trade
+      operationId: updateMissedTrade
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MissedTradeInput"
+      responses:
+        "200":
+          description: Updated
+    delete:
+      tags: [Missed trades]
+      summary: Delete a missed trade
+      operationId: deleteMissedTrade
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Deleted
+
+  /api/v1/system:
+    get:
+      tags: [Trading system]
+      summary: Trading system overview
+      description: >
+        The user's written trading system — active and draft versions, history,
+        and four-week plan progress. Creates an empty system row on first call.
+      operationId: getTradingSystem
+      responses:
+        "200":
+          description: System overview
+  /api/v1/system/versions:
+    post:
+      tags: [Trading system]
+      summary: Start the next draft version
+      operationId: startSystemVersion
+      responses:
+        "201":
+          description: Draft created
+        "409":
+          description: A draft already exists
+  /api/v1/system/versions/{id}:
+    get:
+      tags: [Trading system]
+      summary: Get a system version
+      operationId: getSystemVersion
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Version
+    put:
+      tags: [Trading system]
+      summary: Save a draft version
+      operationId: saveSystemVersion
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Saved
+    patch:
+      tags: [Trading system]
+      summary: Name a system version
+      description: >
+        Sets the optional display name on a draft, active or retired version.
+        The `label` (version number) and the rules are unchanged, and so is
+        `updated_at`. An empty name clears it; whitespace runs collapse.
+      operationId: renameSystemVersion
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 80, example: "Trend pullbacks" }
+      responses:
+        "200":
+          description: Renamed version
+        "400":
+          description: Name longer than 80 characters
+        "404":
+          description: Version not found
+    delete:
+      tags: [Trading system]
+      summary: Discard a draft version
+      operationId: discardSystemDraft
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Discarded
+  /api/v1/system/versions/{id}/activate:
+    post:
+      tags: [Trading system]
+      summary: Activate a draft version
+      description: >
+        Retires the previous active version. When decisions changed, each
+        changed decision needs a reason in the body.
+      operationId: activateSystemVersion
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Activated
+  /api/v1/system/changes:
+    get:
+      tags: [Trading system]
+      summary: Change log
+      operationId: listSystemChanges
+      responses:
+        "200":
+          description: Change log entries
+  /api/v1/system/plans:
+    get:
+      tags: [Trading system]
+      summary: List trade plans
+      description: >
+        Plans newest first, each with its latest revision, the version it was
+        written under, and the confirmed trade (if linked).
+      operationId: listSystemPlans
+      responses:
+        "200":
+          description: Plans
+    post:
+      tags: [Trading system]
+      summary: Write a trade plan
+      description: >
+        Records an opportunity before (or without) a fill, stamped with the
+        active version. Writes revision 1. `retrospective` plans are written
+        after the fact and need `revision.occurred_at`.
+      operationId: createSystemPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [symbol, direction]
+              properties:
+                symbol: { type: string, maxLength: 32, example: NVDA }
+                direction: { type: string, enum: [long, short] }
+                source: { type: string, enum: [live, retrospective], default: live }
+                revision:
+                  $ref: "#/components/schemas/SystemPlanRevisionInput"
+      responses:
+        "201":
+          description: Plan with revisions and events
+        "400":
+          description: Invalid symbol, direction, source or revision
+        "409":
+          description: No active system version (`no_active_version`)
+  /api/v1/system/plans/{id}:
+    get:
+      tags: [Trading system]
+      summary: Get a trade plan
+      description: Plan with every revision (oldest first) and its status/link event log.
+      operationId: getSystemPlan
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Plan detail
+        "404":
+          description: Plan not found
+  /api/v1/system/plans/{id}/revisions:
+    post:
+      tags: [Trading system]
+      summary: Append a plan revision
+      description: >
+        Revisions are append-only; earlier ones are never rewritten. A revision
+        written after a trade is linked is stamped `after_fill`.
+      operationId: addSystemPlanRevision
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SystemPlanRevisionInput"
+      responses:
+        "201":
+          description: Plan detail
+        "409":
+          description: Plan is skipped or cancelled (`plan_closed`)
+  /api/v1/system/plans/{id}/status:
+    post:
+      tags: [Trading system]
+      summary: Change a plan's status
+      description: >
+        planned ⇄ waiting; planned/waiting → skipped | cancelled; skipped /
+        cancelled → planned. Skipping, cancelling and reopening need a reason.
+        `taken` is reached only by linking a trade.
+      operationId: setSystemPlanStatus
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [planned, waiting, skipped, cancelled] }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Plan detail
+        "400":
+          description: Reason missing
+        "409":
+          description: Transition not allowed (`invalid_transition`)
+  /api/v1/system/plans/{id}/link:
+    post:
+      tags: [Trading system]
+      summary: Confirm the trade that filled a plan
+      description: >
+        Explicit link only — nothing is matched automatically. The plan must be
+        planned or waiting and becomes taken. A trade confirms at most one plan.
+      operationId: linkSystemPlan
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trade_id]
+              properties:
+                trade_id: { type: string }
+      responses:
+        "200":
+          description: Plan detail
+        "404":
+          description: Plan or trade not found
+        "409":
+          description: Plan not linkable, or trade already linked (`trade_linked`)
+  /api/v1/system/plans/{id}/unlink:
+    post:
+      tags: [Trading system]
+      summary: Unlink a plan's trade
+      description: Returns a taken plan to waiting. A reason is required and logged.
+      operationId: unlinkSystemPlan
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Plan detail
+        "409":
+          description: Plan is not taken
+  /api/v1/system/plans/{id}/trades:
+    get:
+      tags: [Trading system]
+      summary: Candidate trades for a plan
+      description: >
+        Up to 50 same-symbol trades, newest first. `linked_plan_id` marks trades
+        that already confirm a plan; `opened_before_plan` flags trades opened
+        before the plan was written.
+      operationId: listSystemPlanTrades
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Candidate trades
+  /api/v1/system/plans/{id}/evidence:
+    get:
+      tags: [Trading system]
+      summary: Evidence recorded while holding
+      description: >
+        Notes on a plan, newest first. Each note's revisions are oldest first
+        and are never rewritten. `prompt` is a due time stop or planned hold
+        to confirm — it does not create a note or close the trade. `scaling_rule`
+        is the text of the version the plan was written under.
+      operationId: listSystemPlanEvidence
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Evidence timeline
+        "404":
+          description: Plan not found
+    post:
+      tags: [Trading system]
+      summary: Record evidence while holding
+      description: >
+        Requires a taken plan. `retrospective` notes need `occurred_at`.
+        An action is the author's record, not a broker order.
+      operationId: createSystemPlanEvidence
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SystemPlanEvidenceInput"
+      responses:
+        "201":
+          description: Evidence timeline
+        "400":
+          description: Invalid note
+        "409":
+          description: Plan has no linked trade (`plan_not_taken`)
+  /api/v1/system/plans/{id}/evidence/{eid}/revisions:
+    post:
+      tags: [Trading system]
+      summary: Correct an evidence note
+      description: Appends a revision. The earlier wording stays readable. A withdrawn note cannot be corrected.
+      operationId: addSystemPlanEvidenceRevision
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - name: eid
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SystemPlanEvidenceInput"
+      responses:
+        "201":
+          description: Evidence timeline
+        "409":
+          description: Note is withdrawn (`evidence_withdrawn`) or plan is not taken
+  /api/v1/system/plans/{id}/evidence/{eid}/withdraw:
+    post:
+      tags: [Trading system]
+      summary: Withdraw an evidence note
+      description: Keeps every revision and records why the note was withdrawn. Needs a reason.
+      operationId: withdrawSystemPlanEvidence
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - name: eid
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Evidence timeline
+        "400":
+          description: Reason missing
+        "409":
+          description: Already withdrawn
+  /api/v1/system/regimes/{day}:
+    get:
+      tags: [Trading system]
+      summary: Market regime for a day
+      operationId: getMarketRegime
+      parameters:
+        - name: day
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Regime (empty regime when unset)
+    put:
+      tags: [Trading system]
+      summary: Set market regime for a day
+      operationId: putMarketRegime
+      parameters:
+        - name: day
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Saved
+  /api/v1/trades/{id}/system-card:
+    get:
+      tags: [Trading system]
+      summary: Per-trade system card
+      operationId: getTradeSystemCard
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Card (empty defaults when none saved)
+    put:
+      tags: [Trading system]
+      summary: Save per-trade system card
+      operationId: putTradeSystemCard
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Saved
+  /api/v1/analytics/system-review:
+    get:
+      tags: [Trading system]
+      summary: System review analytics
+      description: >
+        Coverage, process×outcome quadrant, breakdowns by regime/setup/exit/
+        type/version/adherence with sample-size bands, and streak diagnosis.
+        Hesitated misses are counted separately and do not dilute adherence_rate.
+        Mixed-currency portfolios return 400 mixed_currencies.
+      operationId: systemReview
+      parameters:
+        - $ref: "#/components/parameters/AccountIdQuery"
+        - $ref: "#/components/parameters/FromQuery"
+        - $ref: "#/components/parameters/ToQuery"
+        - name: version_id
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Review
+        "400":
+          description: Mixed currencies or bad filters
+
+  /api/v1/me/preferences:
+    get:
+      tags: [Auth]
+      summary: Account-level client preferences
+      description: |
+        An opaque JSON object owned by the clients — timezones, clock format,
+        display currency, trade date basis, screenshots cap. The server never
+        reads inside it. Empty until something is stored.
+      operationId: getPreferences
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prefs:
+                    type: object
+                    additionalProperties: true
+                  updated_at: { type: string, format: date-time }
+    patch:
+      tags: [Auth]
+      summary: Merge preferences
+      description: |
+        Merges per key: keys not sent are left alone, so two devices editing
+        different preferences do not clobber each other. An explicit null is
+        stored as null (`displayCurrency: null` means "follow the account").
+      operationId: patchPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: The merged result
+        "413":
+          description: Too many keys, or the blob exceeds 16 KiB
+
+  /api/v1/settings/alerts:
+    get:
+      tags: [Alerts]
+      summary: Journal alert settings
+      description: |
+        Which journal rules fire notifications and their thresholds. Rules:
+        risk rule broken (per trade, thresholds from `/settings/risk-rules`),
+        daily loss limit hit, N consecutive losses, prop drawdown approaching,
+        and unreviewed trades piling up. Defaults are returned until saved;
+        `enabled` is the master switch and starts off. Alerts are evaluated
+        after trade writes and on a background scan, then delivered to every
+        enabled channel. Free — never gated.
+      operationId: getAlertSettings
+      responses:
+        "200":
+          description: Settings (defaults when never saved)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertSettings"
+    put:
+      tags: [Alerts]
+      summary: Save journal alert settings
+      operationId: putAlertSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertSettings"
+      responses:
+        "200":
+          description: Saved settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertSettings"
+        "400":
+          description: Validation error
+
+  /api/v1/settings/alert-channels:
+    get:
+      tags: [Alerts]
+      summary: List delivery channels
+      operationId: listAlertChannels
+      responses:
+        "200":
+          description: Channels with their last delivery outcome
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertChannel"
+    post:
+      tags: [Alerts]
+      summary: Add a webhook channel
+      description: |
+        Registers an outgoing webhook. Alerts POST a JSON payload whose
+        `content` (Discord) and `text` (Slack/Mattermost) fields mirror the
+        alert, and set an `X-Title` header (ntfy). Expo push channels register
+        through `POST /me/push-tokens` instead. Re-posting the same URL
+        updates its label and re-enables it. Deliveries never follow redirects
+        and refuse loopback/private addresses unless the server sets
+        `TM_ALERTS_ALLOW_PRIVATE_WEBHOOKS=1` (for e.g. a LAN ntfy).
+      operationId: createAlertChannel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, target]
+              properties:
+                kind: { type: string, enum: [webhook] }
+                target: { type: string, description: "http(s) webhook URL" }
+                label: { type: string }
+      responses:
+        "200":
+          description: The channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertChannel"
+        "400":
+          description: Validation error
+
+  /api/v1/settings/alert-channels/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Alerts]
+      summary: Enable or disable a channel
+      operationId: patchAlertChannel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The updated channel
+        "404":
+          description: Not found
+    delete:
+      tags: [Alerts]
+      summary: Delete a channel
+      operationId: deleteAlertChannel
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /api/v1/settings/alert-channels/{id}/test:
+    post:
+      tags: [Alerts]
+      summary: Send a test notification
+      description: |
+        Delivers a test alert through the channel and records the outcome on
+        it. Returns 200 either way; `ok: false` carries the delivery error.
+      operationId: testAlertChannel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Delivery outcome
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  error: { type: string }
+
+  /api/v1/alerts/events:
+    get:
+      tags: [Alerts]
+      summary: Recent fired alerts
+      operationId: listAlertEvents
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    rule: { type: string }
+                    title: { type: string }
+                    body: { type: string }
+                    fired_at: { type: string, format: date-time }
+
+  /api/v1/me/push-tokens:
+    post:
+      tags: [Alerts]
+      summary: Register an Expo push token
+      description: |
+        Called by the mobile app after obtaining an Expo push token. Creates
+        (or re-enables) an `expo` alert channel; dead tokens are disabled
+        automatically when Expo reports the device gone.
+      operationId: registerPushToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, example: "ExponentPushToken[xxxxxxx]" }
+                label: { type: string, example: "iPhone 17 Pro" }
+      responses:
+        "200":
+          description: The channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertChannel"
+        "400":
+          description: Not an Expo push token
+    delete:
+      tags: [Alerts]
+      summary: Remove an Expo push token
+      operationId: unregisterPushToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "204":
+          description: Removed (idempotent)
+
+  /api/v1/admin/users:
+    get:
+      tags: [Admin]
+      summary: List every account on this server
+      description: Owner-only; anyone else gets 403.
+      operationId: listUsers
+      responses:
+        "200":
+          description: Users
+        "403":
+          description: Owner access required
+    post:
+      tags: [Admin]
+      summary: Create a user
+      description: Bypasses the registration gate — an owner inviting someone is not open sign-up.
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string, minLength: 10 }
+                is_admin: { type: boolean }
+      responses:
+        "201":
+          description: Created
+        "409":
+          description: That username is taken
+
+  /api/v1/admin/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Admin]
+      summary: Promote or demote a user
+      operationId: setUserAdmin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_admin]
+              properties:
+                is_admin: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+        "409":
+          description: Refused — this is the last owner
+    delete:
+      tags: [Admin]
+      summary: Delete a user
+      description: Cascades every account, trade, note and attachment they own. No undo.
+      operationId: deleteUser
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          description: You cannot delete your own account here
+        "409":
+          description: Refused — this is the last owner
+
+  /api/v1/admin/users/{id}/password:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Admin]
+      summary: Reset a user's password
+      description: No current password — the point is that the user does not have it. Invalidates their refresh tokens.
+      operationId: adminResetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_password]
+              properties:
+                new_password: { type: string, minLength: 10 }
+      responses:
+        "204":
+          description: Reset
+
+  /api/v1/admin/backup:
+    get:
+      tags: [Admin]
+      summary: Database backup status
+      description: |
+        Owner-only. The server snapshots its SQLite database on a schedule
+        (`TM_BACKUP_INTERVAL_MIN`, default daily) into `TM_BACKUP_DIR`
+        (default: `backups/` beside the database file) as
+        `tradermemos-YYYYMMDD-HHMMSSZ.db`, keeping the newest `TM_BACKUP_KEEP`
+        (default 14). Status is derived from that directory plus the last
+        error held in memory, so `last_attempt_at` and `last_error` reset on
+        restart. Postgres deployments report `status: unsupported` with a hint
+        to use `pg_dump`.
+      operationId: getBackupStatus
+      responses:
+        "200":
+          description: Backup status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupStatus" }
+        "403":
+          description: Owner access required
+        "503":
+          description: Backups are not configured on this server
+    post:
+      tags: [Admin]
+      summary: Back up the database now
+      description: |
+        Owner-only. Takes one snapshot immediately (and prunes beyond the keep
+        count), regardless of whether the schedule is enabled. Returns the
+        updated status. Only one snapshot runs at a time.
+      operationId: runBackup
+      responses:
+        "200":
+          description: Snapshot written; updated status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupStatus" }
+        "400":
+          description: Not a SQLite deployment (`unsupported`) — use pg_dump
+        "403":
+          description: Owner access required
+        "409":
+          description: A backup is already running
+        "500":
+          description: The snapshot failed (`backup_failed`); the message carries the cause
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Session JWT access token **or** personal access token (`tm_pat_…`).
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    AccountIdQuery:
+      name: account_id
+      in: query
+      description: >-
+        Account scope. Accepts a single account id, a comma-separated list, or
+        the parameter repeated (portfolio mode). Multi-account scopes must share
+        one base currency; mixed-currency selections return 400
+        `mixed_currencies`. Omit for all accounts.
+      schema:
+        type: string
+    FromQuery:
+      name: from
+      in: query
+      description: RFC3339 start time
+      schema:
+        type: string
+        format: date-time
+    ToQuery:
+      name: to
+      in: query
+      description: RFC3339 end time
+      schema:
+        type: string
+        format: date-time
+    TzQuery:
+      name: tz
+      in: query
+      description: >
+        IANA timezone of the trader's market clock (e.g. `America/New_York`,
+        `Asia/Hong_Kong`). Drives day / hour-of-day / weekday bucketing
+        (defaults to UTC when omitted) and the trading-day comparison behind
+        the `duration` filter (defaults to `America/New_York` when omitted).
+        An unknown name returns 400. Session bucketing (Premarket / RTH /
+        Afterhours) always uses the US-equity clock (Eastern), regardless of
+        this parameter.
+      schema:
+        type: string
+    SideQuery:
+      name: side
+      in: query
+      description: Keep only long or short trades. Omit for both.
+      schema:
+        type: string
+        enum: [long, short]
+    DurationQuery:
+      name: duration
+      in: query
+      description: >
+        Keep only trades in one holding-period bucket, decided on the `tz`
+        market clock (`America/New_York` when `tz` is omitted). `swing` closed
+        on a later calendar day than it opened; `scalp` opened and closed the
+        same day and was held under 600 seconds; `day` is any other same-day
+        trade (including unknown time in trade). Open trades never match.
+        Omit for all.
+      schema:
+        type: string
+        enum: [scalp, day, swing]
+    DateBasisQuery:
+      name: date_basis
+      in: query
+      description: >
+        Which timestamp `from` / `to` (and daily bucketing) apply to: `close`
+        uses closed_at, `open` uses opened_at. Omitted behaves as `close` for
+        analytics.
+      schema:
+        type: string
+        enum: [close, open]
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    McpSettings:
+      type: object
+      required: [available, enabled, allow_writes, endpoint_path]
+      properties:
+        available:
+          type: boolean
+          description: False when the instance runs with `TM_MCP_ENABLED=false`.
+        enabled:
+          type: boolean
+        allow_writes:
+          type: boolean
+        endpoint_path:
+          type: string
+          example: /api/v1/mcp
+          description: Path of the MCP endpoint on this API's origin.
+        updated_at:
+          type: string
+          format: date-time
+    BackupStatus:
+      type: object
+      required: [enabled, driver, status, keep, interval_min, running, file_count]
+      properties:
+        enabled:
+          type: boolean
+          description: Scheduled backups are on (`TM_BACKUP_ENABLED` and `TM_JOBS_ENABLED`, SQLite only)
+        driver:
+          type: string
+          enum: [sqlite, postgres]
+        status:
+          type: string
+          enum: [ok, none, failed, stale, disabled, unsupported]
+          description: |
+            `failed` — the last attempt errored; `stale` — the newest snapshot
+            is older than twice the interval; `none` — no snapshot yet.
+        hint:
+          type: string
+          description: Set for `unsupported` (Postgres)
+        dir:
+          type: string
+          description: Absolute or server-relative snapshot directory (SQLite only)
+        keep: { type: integer }
+        interval_min: { type: integer }
+        running: { type: boolean }
+        last_success_at:
+          type: [string, "null"]
+          format: date-time
+        last_attempt_at:
+          type: [string, "null"]
+          format: date-time
+        last_error:
+          type: string
+        latest:
+          oneOf:
+            - $ref: "#/components/schemas/BackupFile"
+            - type: "null"
+        file_count: { type: integer }
+    BackupFile:
+      type: object
+      required: [name, size_bytes, created_at]
+      properties:
+        name:
+          type: string
+          example: tradermemos-20261004-031500Z.db
+        size_bytes: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+    SystemPlanEvidenceInput:
+      type: object
+      required: [decision_id, stance, body, state, action]
+      properties:
+        decision_id: { type: string }
+        stance: { type: string, enum: [support, weaken, uncertain] }
+        body: { type: string, maxLength: 2000 }
+        state: { type: string, enum: [wrong, still_working, not_working, finished] }
+        action: { type: string, enum: [hold, add, trim, take_profit, exit] }
+        source: { type: string, enum: [live, retrospective], default: live }
+        occurred_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the author says it happened. Required for retrospective notes. Cannot be in the future.
+    SystemPlanRevisionInput:
+      type: object
+      properties:
+        setup: { type: string, maxLength: 2000 }
+        thesis: { type: string, maxLength: 2000 }
+        trigger: { type: string, maxLength: 2000 }
+        invalidation: { type: string, maxLength: 2000 }
+        entry_price: { type: [number, "null"], exclusiveMinimum: 0 }
+        stop_price: { type: [number, "null"], exclusiveMinimum: 0 }
+        target_price: { type: [number, "null"], exclusiveMinimum: 0 }
+        conditions:
+          type: object
+          description: Decision id → answer. Unanswered entries without a note are dropped.
+          additionalProperties:
+            type: object
+            properties:
+              answer: { type: string, enum: ["", "yes", "no", "na"] }
+              note: { type: string, maxLength: 500 }
+        occurred_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the opportunity happened, if not now. Cannot be in the future.
+    MissedTradeInput:
+      type: object
+      required: [symbol, direction, observed_at]
+      properties:
+        symbol:
+          type: string
+        direction:
+          type: string
+          enum: [long, short]
+        observed_at:
+          type: string
+          format: date-time
+        account_id:
+          type: string
+          nullable: true
+        setup_id:
+          type: string
+          nullable: true
+        entry:
+          type: number
+          nullable: true
+        stop:
+          type: number
+          nullable: true
+        target:
+          type: number
+          nullable: true
+          description: With entry and stop, must be coherent for the direction.
+        reason:
+          type: string
+          enum: ["", hesitated, away, rules, other]
+        outcome:
+          type: string
+          enum: [unknown, target, stop, no_trigger]
+        notes:
+          type: string
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
+    AlertSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Master switch; nothing fires while off.
+        timezone:
+          type: string
+          description: >-
+            IANA timezone for day bucketing ("today", streak recency). Empty
+            means UTC.
+        rule_risk: { type: boolean }
+        rule_daily_loss: { type: boolean }
+        rule_loss_streak: { type: boolean }
+        loss_streak_n:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 3
+        rule_prop_drawdown: { type: boolean }
+        prop_warn_pct:
+          type: number
+          description: >-
+            Warn when this fraction of a prop account's drawdown budget is
+            consumed (exclusive 0–1).
+          default: 0.8
+        rule_unreviewed: { type: boolean }
+        unreviewed_days:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 7
+        rule_weekly_review:
+          type: boolean
+          default: true
+          description: >-
+            Saturday 09:00 (market timezone, from the synced `marketTimezone`
+            preference; America/New_York when unset) weekly review: creates a
+            `weekly_review` note prefilled with the week's stats and pushes a
+            summary whose `data` carries `note_id` and an app `route`. Omitted
+            on PUT keeps the stored value.
+    AlertChannel:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [webhook, expo] }
+        target: { type: string }
+        label: { type: string }
+        enabled: { type: boolean }
+        last_sent_at: { type: string, format: date-time, nullable: true }
+        last_status: { type: string, description: '"ok", "error", or empty' }
+        last_error: { type: string }
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 10
+        totp_code:
+          type: string
+          description: >-
+            Sent on the second leg of sign-in, after a login answered 401 with
+            code `totp_required`. A wrong password answers a plain
+            `unauthorized` whether or not the account has an authenticator, so
+            the response never reveals that it does.
+    Me:
+      type: object
+      required: [id, email, is_admin, created_at, totp_enabled]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        is_admin: { type: boolean }
+        created_at: { type: string, format: date-time }
+        totp_enabled:
+          type: boolean
+          description: Always false today — the column exists but nothing writes it.
+
+    TokenPair:
+      type: object
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        is_admin:
+          type: boolean
+    SetupStatus:
+      type: object
+      properties:
+        needs_setup:
+          type: boolean
+        registration_open:
+          type: boolean
+        user_count:
+          type: integer
+        min_password_length:
+          type: integer
+    SetupRequest:
+      allOf:
+        - $ref: "#/components/schemas/Credentials"
+        - type: object
+          properties:
+            account:
+              $ref: "#/components/schemas/CreateAccount"
+    AccessToken:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        token_prefix:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+    ShareLink:
+      type: object
+      properties:
+        id:
+          type: string
+        token:
+          type: string
+          description: URL token; the public page lives at `/s/{token}`
+        scope:
+          type: object
+          properties:
+            account_id:
+              type: string
+            from:
+              type: string
+              format: date-time
+            to:
+              type: string
+              format: date-time
+            tz:
+              type: string
+            show_amounts:
+              type: boolean
+            currency:
+              type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        view_count:
+          type: integer
+    PublicShareSummary:
+      type: object
+      description: >
+        Aggregate built by the dedicated share serializer. `summary` money
+        fields, per-month `pnl`, per-symbol `pnl`, and `best_day_pnl` /
+        `worst_day_pnl` are present only when the link allows amounts; with
+        amounts hidden the equity values are scaled to max |value| = 1.
+      properties:
+        summary:
+          type: object
+          additionalProperties: true
+        equity:
+          type: array
+          items:
+            type: object
+            properties:
+              at:
+                type: string
+                format: date-time
+              value:
+                type: number
+        months:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        top_symbols:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        trading_days:
+          type: integer
+        green_days:
+          type: integer
+        red_days:
+          type: integer
+        best_streak:
+          type: integer
+        worst_streak:
+          type: integer
+        first_day:
+          type: string
+        last_day:
+          type: string
+        show_amounts:
+          type: boolean
+        currency:
+          type: string
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        broker:
+          type: string
+        account_type:
+          type: string
+          description: >-
+            Free-form account kind — cash, margin, prop, or backtest. Accounts
+            marked backtest are paper accounts fed by the bar replay; their
+            trades and cash are excluded from all-account aggregates unless the
+            account is selected explicitly via account_id.
+        base_currency:
+          type: string
+        starting_balance:
+          type: number
+    CreateAccount:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        broker:
+          type: string
+        account_type:
+          type: string
+          description: >-
+            Free-form account kind — cash, margin, prop, or backtest. Accounts
+            marked backtest are paper accounts fed by the bar replay; their
+            trades and cash are excluded from all-account aggregates unless the
+            account is selected explicitly via account_id.
+        base_currency:
+          type: string
+        starting_balance:
+          type: number
+
+    NullString:
+      type: object
+      description: Go `sql.NullString` encoding of a nullable string.
+      properties:
+        String:
+          type: string
+        Valid:
+          type: boolean
+
+    ImportBatch:
+      type: object
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        account_id:
+          type: string
+        source:
+          type: string
+          enum: [csv, json, statement]
+        filename:
+          $ref: "#/components/schemas/NullString"
+        column_mapping:
+          $ref: "#/components/schemas/NullString"
+        row_count:
+          type: integer
+        status:
+          type: string
+          enum: [pending, committed, failed, reversed]
+        created_at:
+          type: string
+          format: date-time
+
+    ImportPreview:
+      type: object
+      properties:
+        headers:
+          type: array
+          items:
+            type: string
+        sample_rows:
+          type: array
+          description: Up to 5 parsed rows keyed by header.
+          items:
+            type: object
+            additionalProperties:
+              type: string
+        suggested_mapping:
+          type: object
+          description: >
+            Canonical field → header guesses (broker preset beats
+            header-substring detection). Empty for statements and journal CSVs,
+            which are parsed without a mapping.
+          additionalProperties:
+            type: string
+        detected_broker:
+          type: string
+          description: >
+            Preset or statement display name (e.g. `cTrader (History)`,
+            `MetaTrader 5 (Trade History Report)`); empty when unrecognized.
+        suggested_source_tz:
+          type: string
+          description: >
+            IANA zone the file's offset-less timestamps are assumed to be in;
+            override with `source_tz` on commit.
+        format:
+          type: string
+          enum: [executions, journal_trades, account_backup]
+        source:
+          type: string
+          enum: [csv, json, statement]
+        row_count:
+          type: integer
+        import_batch_id:
+          type: string
+          description: Always empty — preview is parse-only.
+        account_id:
+          type: string
+        pending_account:
+          description: >
+            Present for JSON backups whose account has no match yet — the
+            metadata the commit step would create an account from.
+          type: object
+          properties:
+            name:
+              type: string
+            broker:
+              type: string
+            account_type:
+              type: string
+            base_currency:
+              type: string
+            starting_balance:
+              type: number
+        journal_summary:
+          type: object
+          description: Journal CSVs only.
+          additionalProperties: true
+        sample_trades:
+          type: array
+          description: Journal CSVs only.
+          items:
+            type: object
+            additionalProperties: true
+        date_order:
+          description: >
+            CSVs with slash dates only. How their day and month order was
+            read: `day_first` or `month_first` when a cell proves it
+            (13/01/2026, 01/13/2026), `ambiguous` when no cell does and some
+            read differently each way — send the user's choice back as
+            `date_order` on commit.
+          type: object
+          properties:
+            order:
+              type: string
+              enum: [day_first, month_first, ambiguous]
+            example:
+              type: string
+              description: The cell that settled the order, or an ambiguous one.
+            example_month_first:
+              type: string
+              format: date
+              description: The example's date read month-first; absent if it cannot be.
+            example_day_first:
+              type: string
+              format: date
+              description: The example's date read day-first; absent if it cannot be.
+
+    ImportCommitForm:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+        account_id:
+          type: string
+          description: >
+            Fresh commit only (`POST /imports/commit`); ignored on batch
+            commit. Optional for JSON backups — matched or created from backup
+            metadata when omitted.
+        column_mapping:
+          type: string
+          description: >
+            JSON object of canonical field → CSV header. Required for fill
+            CSVs; ignored for journal CSVs, statements, and JSON backups.
+        source_tz:
+          type: string
+          description: >
+            IANA zone to read offset-less timestamps in. Defaults to the
+            detected broker preset's zone (fill CSV) or the MetaTrader
+            server-time convention `Europe/Athens` (statement) — never UTC
+            unless the preset says so.
+        journal_option_overrides:
+          type: string
+          description: >
+            Journal CSVs only — JSON object of row number → option right
+            (`call`/`put`) for ambiguous option rows.
+        date_order:
+          type: string
+          enum: [day_first, month_first]
+          description: >
+            Fill and journal CSVs — the slash-date order to read the file in,
+            for a preview that reported `ambiguous`. Omit to detect it.
+
+    RowError:
+      type: object
+      properties:
+        row:
+          type: integer
+        message:
+          type: string
+
+    ImportResult:
+      type: object
+      properties:
+        inserted:
+          type: integer
+        skipped:
+          type: integer
+          description: Duplicate fills (same symbol+side+quantity+price+time in the account).
+        annotated:
+          type: integer
+        trades:
+          type: integer
+        cash_inserted:
+          type: integer
+          description: JSON backups only.
+        setups_upserted:
+          type: integer
+          description: JSON backups only.
+        format:
+          type: string
+        account_id:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RowError"
+
+security:
+  - bearerAuth: []

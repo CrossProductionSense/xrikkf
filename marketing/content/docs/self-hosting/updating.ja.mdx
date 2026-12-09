@@ -1,0 +1,89 @@
+---
+title: アップデート
+description: 稼働中の TraderMemos インスタンスを更新する方法 — プルして再起動するだけ。マイグレーションは自動実行されます。
+---
+
+データベースのマイグレーションは **API 起動時に自動実行**されるため、アップグレードはプルと
+再起動だけです。とはいえ、メジャーバージョンをまたぐ場合は事前に
+[バックアップ](/ja/docs/self-hosting/backup-restore)を取得してください。
+
+## Docker（既定）
+
+```bash
+cd TraderMemos
+git pull                     # compose/Makefile の変更があれば取り込む
+docker compose pull          # 新しいイメージを取得
+make up                      # コンテナを再作成（docker compose up -d）
+```
+
+Hub のイメージを取得するのではなく、ソースからビルドしている場合は次のとおりです。
+
+```bash
+git pull
+make up-build                # リポジトリから両方のイメージを再ビルド
+```
+
+稼働中のバージョンを確認します。
+
+```bash
+curl -s http://localhost:3000/healthz
+# {"status":"ok","version":"0.15.0","go":"go1.27.0","commit":"…"}
+```
+
+## バージョンの固定（本番環境で推奨）
+
+`latest` はリリースのたびに移動します。ルートの `.env` でリリースを固定し、意図的に上げていく
+運用にしてください。
+
+```bash
+# .env
+TM_IMAGE_TAG=0.15.0
+```
+
+```bash
+# アップグレード: TM_IMAGE_TAG を編集してから
+docker compose pull && make up
+```
+
+公開されるタグは semver に従います（`0.15.0`、`0.15`、`0`、`latest`、および不変のコミット `sha`
+タグ）。イメージはマルチアーキテクチャ対応です（`amd64` + `arm64`）。リリースと主な変更点は
+[CHANGELOG](https://github.com/sinhong2011/TraderMemos/blob/main/CHANGELOG.md) と
+[GitHub Releases](https://github.com/sinhong2011/TraderMemos/releases) に記載されています。
+
+## マイグレーションの挙動
+
+- マイグレーションは API バイナリに埋め込まれ、起動時に適用されます（SQLite と Postgres の両系統）。
+- SQLite の DB の隣に置かれるファイルロック（`tradermemos.db.migrate.lock`）が、2 つのプロセスが
+  同時に起動した場合の同時マイグレーションを防ぎます。
+- **自動ダウングレードはありません**。スキーマのマイグレーション後に古いイメージへ戻すことは
+  サポートされていません。代わりに[アップグレード前のバックアップ](/ja/docs/self-hosting/backup-restore)
+  から復元してください。
+
+## カスタムの trading-system スキーマ（一度きり）
+
+ドラフト版の trading-system マップは、公式 0.16.1 が `mcp_settings` を SQLite 50 /
+Postgres 14 として公開する前に、同じ番号で機能用マイグレーション（SQLite 50–52、
+Postgres 14–16）を適用していました。そのため公式 0.16.1 は、それらのデータベースで
+起動に失敗します（`no migration found for version 52`）。
+
+現在の公式の番号は次のとおりです。
+
+- SQLite 50 `mcp_settings`、51 `trading_system`、52 `system_plans`、53 `system_plan_evidence`
+- Postgres 14 `mcp_settings`、15–17 は同じ機能の連鎖
+
+起動時に、trading-system のテーブルが既にあり、`mcp_settings` がなく、
+`schema_migrations` が旧カスタム版（SQLite 50–52 または Postgres 14–16）のままなら、
+API は `mcp_settings` を適用し、既にあるテーブルから公式のバージョン番号を記録してから、
+残りのマイグレーションを実行します。既存の trading-system、プラン、エビデンス、
+週次レビューの行はそのまま残ります。MCP は所有者が有効にするまでオフのままです。
+それでも[アップグレード前のバックアップ](/ja/docs/self-hosting/backup-restore)は必要です。
+
+`schema_migrations` がこれらのバージョンを示していても、データベースがカスタム履歴にも
+公式チェーンにも一致しない場合は、バージョンを書き換えず、エラーで起動を停止します。
+
+## フォーク / CDN 構成の場合
+
+- **Vercel / Cloudflare / Netlify の Web**: 自分のフォークの既定ブランチへプッシュすると自動的に
+  再デプロイされます。フォークを上流と同期することが、そのままアップデートになります。
+- **Railway の API**: プッシュのたびに再デプロイされます。`/data` ボリュームはデプロイをまたいで
+  永続するため、アタッチしたままにしてください。

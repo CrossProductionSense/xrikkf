@@ -1,0 +1,860 @@
+{
+  "Home": {
+    "metaTitle": "TraderMemos — 自架交易日誌",
+    "metaDescription": "交易資料由你掌控。TraderMemos 是一款自架交易日誌，內建儀表板、盈虧日曆、交易紀錄、策略手冊與報表 —— 免費、AGPL-3.0，執行於你自己的基礎設施。",
+    "badge": "自架 · AGPL-3.0 · Go + React",
+    "heroTitleLine1": "資料由你掌控。",
+    "heroTitleLine2": "復盤由你主導。",
+    "heroSubtitle": "TraderMemos 是一款自架交易日誌 —— 儀表板、盈虧日曆、交易紀錄、策略手冊與報表，全部執行於你自己的基礎設施。免訂閱，也不被廠商綁定。",
+    "ctaGetStarted": "開始使用",
+    "ctaDemo": "試用線上 Demo",
+    "demoCreds": "Demo 帳號:",
+    "ctaGithub": "前往 GitHub",
+    "ticker": [
+      {
+        "label": "淨盈虧",
+        "value": "+$8,405.81",
+        "tone": "profit"
+      },
+      {
+        "label": "勝率",
+        "value": "59%",
+        "tone": "neutral"
+      },
+      {
+        "label": "獲利因子",
+        "value": "1.83",
+        "tone": "neutral"
+      },
+      {
+        "label": "期望值",
+        "value": "+$45.44 / 筆",
+        "tone": "profit"
+      },
+      {
+        "label": "最大回撤",
+        "value": "−$1,057.78",
+        "tone": "loss"
+      },
+      {
+        "label": "平均持倉",
+        "value": "1 小時 02 分",
+        "tone": "neutral"
+      },
+      {
+        "label": "交易筆數",
+        "value": "185",
+        "tone": "neutral"
+      },
+      {
+        "label": "目標進度",
+        "value": "84% · 超前",
+        "tone": "profit"
+      }
+    ],
+    "eyebrowWhy": "資料主權",
+    "eyebrowFeatures": "功能總覽",
+    "eyebrowInside": "產品導覽",
+    "eyebrowStack": "技術底層",
+    "featuresSub": "從券商對帳單到每日復盤 —— 整個循環的每一步，都在同一套自架應用中完成。",
+    "whyHeading": "為什麼選擇 TraderMemos？",
+    "whyBody": "TradeZella、TraderSync 等雲端交易日誌固然精緻 —— 但你的交易優勢藏在資料裡。TraderMemos 延續 Ghost、Umami、Plane 的自架理念：執行於你自己的基礎設施，資料庫由你掌控，不需任何人許可即可自由擴充。",
+    "comparisonHeaderFeature": "項目",
+    "comparisonHeaderCloud": "雲端交易日誌",
+    "comparisonHeaderTm": "TraderMemos",
+    "comparison": [
+      {
+        "row": "資料歸屬",
+        "cloud": "廠商託管",
+        "tm": "你的 SQLite / Postgres，你的 VPS"
+      },
+      {
+        "row": "費用",
+        "cloud": "按月訂閱",
+        "tm": "免費 + 自架主機成本"
+      },
+      {
+        "row": "AI 金鑰",
+        "cloud": "通常由廠商管理",
+        "tm": "你自己的相容 OpenAI API"
+      },
+      {
+        "row": "客製化",
+        "cloud": "有限",
+        "tm": "可 Fork、修改、自由部署"
+      }
+    ],
+    "featuresHeading": "日常復盤所需的一切",
+    "features": {
+      "dashboard": {
+        "title": "儀表板",
+        "description": "權益曲線、期望值、連勝連虧、持倉時間與年度目標進度 — 可按單一帳戶檢視，也可跨多帳戶組合檢視。"
+      },
+      "tradeLog": {
+        "title": "交易紀錄",
+        "description": "成交明細自動彙整為交易 —— 篩選、排序、加標籤，並可深入檢視執行細節。"
+      },
+      "calendar": {
+        "title": "盈虧日曆",
+        "description": "按日 / 按週熱力圖，含每週合計與單日明細檢視。"
+      },
+      "reports": {
+        "title": "報表",
+        "description": "期望值、SQN、凱利比例、MAE/MFE、蒙地卡羅與執行品質 — 按策略 / 小時 / 交易時段細分，並可儲存為常用檢視。"
+      },
+      "playbook": {
+        "title": "策略手冊",
+        "description": "策略庫與使用該策略的交易紀錄相互連結。"
+      },
+      "import": {
+        "title": "匯入",
+        "description": "九家券商 CSV 預設、MT4/MT5 對帳單、IBKR Flex 同步。"
+      },
+      "alerts": {
+        "title": "警示",
+        "description": "風控規則、每日虧損上限與 Prop 回撤預警 — 推播與 Webhook 由你自己的伺服器發出，全部免費。"
+      },
+      "replay": {
+        "title": "K 線回放",
+        "description": "對任意商品逐根 K 線回測，成績記入可持久保存的模擬帳戶 — 並進入與實盤相同的分析體系。"
+      },
+      "share": {
+        "title": "分享",
+        "description": "可隨時撤銷的唯讀績效連結、單筆交易分享卡片，以及年度回顧 Year Wrapped。"
+      },
+      "tools": {
+        "title": "工具",
+        "description": "部位 / 匯率 / 凱利計算器、進階圖表、財經日曆與現金流水帳。"
+      },
+      "ai": {
+        "title": "AI（選用）",
+        "description": "截圖自動擷取成交資訊 + AI 交易教練，透過相容 OpenAI 的 API —— 使用你自己的金鑰。"
+      },
+      "api": {
+        "title": "API 存取",
+        "description": "個人存取權杖（tm_pat_…）可用於 MCP / 指令稿；OpenAPI 文件位於 /docs。"
+      },
+      "mobile": {
+        "title": "行動 App（測試版）",
+        "description": "iOS 與 Android 原生隨身版 — 雙平台離線記錄；iOS 另有小工具、即時動態與 Siri / 動作按鈕快速記帳。iOS 已上架 App Store，Android 可從 GitHub Releases 下載 APK。"
+      }
+    },
+    "lookInsideHeading": "實際畫面",
+    "tradeLogCaptionTitle": "交易紀錄",
+    "tradeLogCaptionBody": "每筆交易的盈虧、持倉時間與標籤一目了然。點選任一列即可檢視完整執行時間軸。",
+    "calendarCaptionTitle": "盈虧日曆",
+    "calendarCaptionBody": "按日 / 按週熱力圖，一眼看出連勝與失手的日子。",
+    "reportsCaptionTitle": "報表",
+    "reportsCaptionBody": "權益曲線、獲利因子、期望值與目標進度 — 還有蒙地卡羅模擬、MAE/MFE，以及按策略 / 小時 / 時段的細分。",
+    "techStackHeading": "技術堆疊",
+    "stackComment": "# 你的資料，跑在你自己的主機上",
+    "stack": [
+      {
+        "layer": "API",
+        "value": "Go · Echo · sqlc · golang-migrate · SQLite / Postgres"
+      },
+      {
+        "layer": "Web",
+        "value": "React · Vite+ · TanStack Router/Query/Form · Tailwind"
+      },
+      {
+        "layer": "行動裝置",
+        "value": "Expo · PanelUI + Uniwind · App Store / APK"
+      },
+      {
+        "layer": "設計",
+        "value": "shadcn/ui + coss ui 設計 token"
+      }
+    ],
+    "licenseHeading": "採用 AGPL-3.0 授權",
+    "licenseBody": "自由自架、修改，供個人或公司內部使用。",
+    "readDocs": "閱讀文件",
+    "heroKicker": "全新上線 — 復盤循環",
+    "noteMeta": "10月15日 · NVDA",
+    "noteLine1": "「追了開盤。在止損位離場。」",
+    "noteLine2": "下次等回踩確認。",
+    "chips": [
+      {
+        "label": "復盤收件匣",
+        "value": "待評 3 筆"
+      },
+      {
+        "label": "錯誤成本",
+        "value": "−$412 · FOMO"
+      },
+      {
+        "label": "本週重點",
+        "value": "5 項完成 4 項"
+      },
+      {
+        "label": "優勢評分",
+        "value": "71 / 100"
+      }
+    ],
+    "eyebrowLoop": "復盤循環",
+    "loopHeading": "交易、評分、改一件事。如此往復。",
+    "loopSub": "TraderMemos 圍繞真正能改變盈虧的習慣而設計:每天一次誠實的復盤,並把結論帶進下週的計劃。",
+    "loop": [
+      {
+        "tag": "Today",
+        "title": "一頁開啟交易日",
+        "body": "Today 匯集開盤前的例行檢查、本週重點、日虧損護欄和持倉風險,以及目前已記錄的交易。"
+      },
+      {
+        "tag": "記錄",
+        "title": "每筆成交自動歸組為交易",
+        "body": "匯入券商 CSV 和 MT4/MT5 對帳單、同步 IBKR Flex,或手動記錄。成交會變成附盈虧、R 值和持倉時間的交易。"
+      },
+      {
+        "tag": "復盤",
+        "title": "逐筆清空復盤收件匣",
+        "body": "復盤收件匣帶你逐筆過完已平倉交易:為執行評分、標記錯誤、寫下教訓。錯過的交易也能記錄。"
+      },
+      {
+        "tag": "改進",
+        "title": "看清流程的代價",
+        "body": "策略成績單為每個劇本策略給出結論和期望值區間。錯誤成本按原因匯總違反自身規則造成的損失。"
+      }
+    ],
+    "eyebrowNew": "近期發佈",
+    "newHeading": "日誌裡最新的頁面",
+    "newSub": "均已合入 main,所有運行 TraderMemos 的人都能免費使用 — 沒有付費方案,也沒有功能限制。",
+    "newItems": {
+      "today": {
+        "title": "Today",
+        "description": "交易日的一站式頁面:例行檢查、重點、風險和當日進度。"
+      },
+      "inbox": {
+        "title": "復盤收件匣",
+        "description": "逐筆為已平倉交易評分 — 網頁和手機都可以。"
+      },
+      "focus": {
+        "title": "本週重點",
+        "description": "復盤中的承諾成為下週 Today 的開頭,並記錄達成率。"
+      },
+      "scorecard": {
+        "title": "策略成績單",
+        "description": "每個劇本策略的結論、期望值區間和純淨 R。"
+      },
+      "mistakeTax": {
+        "title": "錯誤成本",
+        "description": "違反自身流程造成的損失,按原因拆分。"
+      },
+      "edge": {
+        "title": "優勢評分",
+        "description": "演算法公開的評分,以及相對自身基線的滾動表現。"
+      },
+      "routines": {
+        "title": "例行檢查",
+        "description": "附階段和歷史的盤前、盤後清單,按市場交易日打勾。"
+      },
+      "backup": {
+        "title": "定時備份",
+        "description": "自動 SQLite 快照,狀態顯示在 設定 → 關於。"
+      }
+    },
+    "eyebrowNumbers": "數據一覽",
+    "numbers": [
+      {
+        "value": 9,
+        "suffix": "",
+        "label": "券商 CSV 預設"
+      },
+      {
+        "value": 4,
+        "suffix": "",
+        "label": "種語言"
+      },
+      {
+        "value": 0,
+        "suffix": "",
+        "prefix": "$",
+        "label": "月費,永久"
+      },
+      {
+        "value": 100,
+        "suffix": "%",
+        "label": "資料留在你的伺服器"
+      }
+    ],
+    "eyebrowMobile": "隨身攜帶",
+    "mobileHeading": "日誌跟著交易走",
+    "mobileBody": "配套 App 讀寫同一台伺服器。離線記錄、通勤時清復盤佇列、開盤前看一眼本週重點。",
+    "mobilePoints": [
+      "附同步佇列的離線記錄",
+      "iOS 小工具、即時動態與 Siri",
+      "首頁顯示復盤佇列和本週重點",
+      "iOS 上架 App Store · Android APK 在 GitHub"
+    ]
+  },
+  "Footer": {
+    "tagline": "自架交易日誌。",
+    "docs": "文件",
+    "changelog": "更新日誌",
+    "privacy": "隱私權",
+    "roadmap": "路線圖",
+    "github": "GitHub",
+    "sponsor": "贊助",
+    "discussions": "社群討論",
+    "security": "安全政策",
+    "license": "授權條款（AGPL-3.0）",
+    "privacyNote": "無遙測 —— 資料只留在你的伺服器上。",
+    "features": "功能",
+    "compare": "比較"
+  },
+  "Deploy": {
+    "eyebrow": "立即上線",
+    "heading": "幾分鐘內完成部署",
+    "sub": "一鍵將 Web UI 部署到你自己的 Vercel、Cloudflare 或 Netlify 帳戶 —— 或用 Docker 在任意機器上執行完整服務。",
+    "note": "一鍵按鈕僅部署 Web UI —— 請搭配 Railway 或 Docker 上的 API 使用。",
+    "star": "在 GitHub 上加星",
+    "appLead": "取得行動 App",
+    "appIos": "iOS · App Store",
+    "appAndroid": "Android · APK"
+  },
+  "Changelog": {
+    "title": "更新日誌",
+    "intro": "每個版本均由 Conventional Commits 自動產生。",
+    "viewOnGitHub": "在 GitHub 上查看發布 →"
+  },
+  "Privacy": {
+    "metaTitle": "隱私權政策",
+    "metaDescription": "TraderMemos 不收集任何資料。你的交易紀錄存放在自己架設的伺服器上——以下說明應用程式究竟會儲存、傳送以及要求哪些權限。",
+    "title": "隱私權政策",
+    "updated": "最後更新：2026 年 8 月 4 日",
+    "intro": "TraderMemos 是開源、自架的軟體。並不存在 TraderMemos 雲端服務——行動版與網頁版應用程式只會連線至你（或替你架設的人）所掌控的伺服器。我們沒有營運任何接收你交易資料的服務，應用程式中也沒有任何分析、廣告或當機回報 SDK。",
+    "sections": {
+      "scope": {
+        "title": "本政策的適用範圍",
+        "body": [
+          "本政策適用於 iOS 與 Android 版 TraderMemos 應用程式、TraderMemos 網頁版，以及本網站。",
+          "不包含你所連線的伺服器。該伺服器由你本人或替你架設的人營運，其主機、備份與資安安排均由對方自行負責。"
+        ]
+      },
+      "controller": {
+        "title": "誰負責你的資料",
+        "body": [
+          "由於 TraderMemos 為自架軟體，你所使用之執行個體的營運者即為其中資料的負責人。若伺服器由你自己架設，那就是你本人。",
+          "應用程式的發布者無法存取你的執行個體，沒有任何憑證，也無從讀取、匯出或刪除其中儲存的內容。"
+        ]
+      },
+      "device": {
+        "title": "應用程式在裝置上儲存的內容",
+        "body": [
+          "登入權杖儲存於 iOS 鑰匙圈或 Android Keystore。",
+          "伺服器位址、應用程式偏好設定，以及最近載入的交易與報表快取，會保存在應用程式的私有儲存空間，讓畫面能即時開啟並在離線時仍可閱讀。",
+          "這些內容全都留在裝置上。刪除應用程式即一併移除。"
+        ]
+      },
+      "permissions": {
+        "title": "裝置權限",
+        "body": [
+          "照片——僅在你使用截圖匯入時。你所挑選的圖片會傳送到你自己的伺服器以擷取成交明細；應用程式不會掃描你的相簿。",
+          "提醒事項——僅在你收藏經濟數據發布時。事件名稱與時間會寫入你的提醒事項 App，不會回頭讀取任何內容。",
+          "檔案——僅在你自行選擇匯入 CSV 或 JSON 成交檔案時。",
+          "每項權限都在你使用該功能的當下才會請求，且全部為選用。應用程式不會使用相機、位置、聯絡人、麥克風或健康資料。"
+        ]
+      },
+      "server": {
+        "title": "應用程式傳送到伺服器的內容",
+        "body": [
+          "你輸入的一切——交易、成交、筆記、標籤、交易劇本規則、附件，以及帳號的電子郵件與密碼——都會送往你設定的伺服器位址；若你的伺服器已設定 TLS，則透過 HTTPS 傳送。",
+          "資料儲存在該伺服器的資料庫中，由其營運者掌控。不會有任何副本被送往其他地方。"
+        ]
+      },
+      "ai": {
+        "title": "選用的 AI 功能",
+        "body": [
+          "截圖擷取成交與交易教練預設為關閉，並由執行個體的營運者在伺服器端設定。",
+          "一旦啟用，相關的截圖或交易內容會從你的伺服器送往營運者所設定的 OpenAI 相容端點——可能是 OpenAI、OpenRouter 等商業供應商，也可能是跑在對方自有機器上的模型。該供應商自身的隱私條款將適用於它所收到的內容。",
+          "若維持關閉，任何資料都不會離開你的伺服器。"
+        ]
+      },
+      "thirdParties": {
+        "title": "沒有追蹤器，沒有遙測",
+        "body": [
+          "應用程式不含任何廣告 SDK、分析 SDK 或當機回報 SDK，也不會將資料提供給資料仲介商。",
+          "應用程式從不連線至 TraderMemos 營運的伺服器——沒有遙測、沒有使用狀況回報、沒有遠端設定，你也不需要在我們這裡建立任何帳號。"
+        ]
+      },
+      "website": {
+        "title": "關於本網站",
+        "body": [
+          "本網站是靜態的文件與行銷網站。不設置廣告或追蹤 Cookie，字型也由本網域提供，而非第三方。",
+          "本站可能使用 Umami——一套不使用 Cookie 的隱私友善分析工具，僅統計整體頁面瀏覽量，不建立訪客輪廓、也不儲存個人資料。此外，如同任何網站，請求頁面時你的 IP 位址會傳達至我們的主機服務商。"
+        ]
+      },
+      "children": {
+        "title": "兒童",
+        "body": [
+          "TraderMemos 是供成年人記錄自身交易的工具，並非以兒童為對象；由於我們完全不收集資料，自然也不會持有任何屬於兒童的資訊。"
+        ]
+      },
+      "rights": {
+        "title": "資料由你掌控",
+        "body": [
+          "由於資料存放在你自己的伺服器上，你無需向我們申請查閱、更正、匯出或刪除——它本來就在你手上。交易可在應用程式中編輯或刪除，整個資料庫也能直接匯出或銷毀。",
+          "解除安裝應用程式即會移除它在裝置上儲存的一切，包括登入權杖。若要關閉他人所營運執行個體上的帳號，請聯絡該營運者。",
+          "對於並非由我們營運的伺服器，我們無法處理資料請求，因為我們並未持有你資料的任何副本。"
+        ]
+      },
+      "changes": {
+        "title": "本政策的變更",
+        "body": [
+          "若本政策有重大變更，本頁最上方的日期會隨之更新。由於本網站為開源專案，本頁的完整修訂歷史都公開在 Git 儲存庫中。"
+        ]
+      }
+    },
+    "contactTitle": "聯絡我們",
+    "contactBody": "關於本政策，或應用程式如何處理資料的任何問題，歡迎在公開儲存庫中提出：",
+    "contactLink": "前往 GitHub 討論區 →"
+  },
+  "SeoShared": {
+    "ctaHeading": "在自己的機器上跑起來",
+    "ctaBody": "TraderMemos 是免費的開源軟體。Clone 儲存庫、跑一條指令,今晚的交易就能記錄在你自己的硬體上。",
+    "ctaGetStarted": "開始使用",
+    "ctaGithub": "在 GitHub 查看",
+    "morePillars": "功能支柱",
+    "moreComparisons": "比較",
+    "vs": "TraderMemos vs {name}",
+    "crossLinksLabel": "相關頁面"
+  },
+  "FeaturePages": {
+    "metaTitle": "功能 — 自架式交易日誌 | TraderMemos",
+    "metaDescription": "TraderMemos 的支柱:資料自主的自架部署、行為分析、K 線回放回測、Prop Firm 模式、規則遵守,以及使用自己 API 金鑰的 AI。",
+    "eyebrow": "功能支柱",
+    "heading": "雲端日誌抄不走的東西",
+    "sub": "六大支柱 — 每一項都因為日誌跑在你的伺服器、而不是別人的雲端,才有可能實現。",
+    "explore": "深入了解",
+    "pages": {
+      "self-hosted": {
+        "metaTitle": "自架式交易日誌 — TraderMemos",
+        "metaDescription": "你的交易紀錄存在自己伺服器上的 SQLite 檔案裡。Docker Compose 安裝、AGPL-3.0、無遙測、無訂閱。",
+        "eyebrow": "自架部署",
+        "title": "交易資料永遠不離開你的伺服器",
+        "subtitle": "TraderMemos 跑在你部署的地方 — 你自己的反向代理後面的一個 Go 執行檔和一個 SQLite 檔案。沒有廠商雲端、沒有遙測、沒有任何需要退訂的東西。",
+        "blurb": "跑在你自己反向代理後面的 Go 執行檔加 SQLite 檔案 — 沒有廠商雲端、沒有遙測、不用退訂。",
+        "points": [
+          {
+            "title": "資料庫就是一個檔案",
+            "body": "每一筆交易、筆記和截圖都存在一個你可以複製、備份、直接查詢的 SQLite 資料庫裡。匯出日誌就是複製檔案。偏好伺服器資料庫?也支援 Postgres。"
+          },
+          {
+            "title": "幾分鐘完成部署",
+            "body": "在任何 VPS、家用伺服器或 Raspberry Pi 上一句 docker compose up -d。Web UI 也支援 Vercel、Cloudflare、Netlify 的一鍵部署。"
+          },
+          {
+            "title": "AGPL-3.0,永遠免費",
+            "body": "自由軟體 — 自架、修改,個人或公司使用都可以。沒有把分析功能當人質的付費方案。"
+          },
+          {
+            "title": "沒有遙測",
+            "body": "App 只會連到你的伺服器,不會連到任何其他地方。我們唯一託管的只有這個行銷網站。"
+          }
+        ]
+      },
+      "behavior-analytics": {
+        "metaTitle": "行為分析交易日誌 — TraderMemos",
+        "metaDescription": "自動偵測報復性交易、過度自信與損失趨避 — 加上期望值、SQN 與凱利比例,全部由你自己的日誌計算。",
+        "eyebrow": "行為分析",
+        "title": "在失控變成虧損之前抓住它",
+        "subtitle": "在勝率和獲利因子之外:TraderMemos 直接從你的成交紀錄標記報復性交易、連勝後的過度自信,以及損失趨避的模式。",
+        "blurb": "報復性交易、連勝後的過度自信、損失趨避 — 從成交紀錄自動偵測。",
+        "points": [
+          {
+            "title": "行為標記",
+            "body": "報復性交易、連勝後的過度自信、抱虧損比抱獲利更久 — 自動偵測,按交易時段列出。"
+          },
+          {
+            "title": "衡量優勢的統計",
+            "body": "期望值、SQN、凱利比例、盈虧中位數、毛利/淨利分離 — 不只是每個日誌都有的那四個數字。"
+          },
+          {
+            "title": "時段與小時拆解",
+            "body": "按交易時段、小時、星期、持倉時間和策略拆解損益 — 找出你的優勢在什麼時候是真的,什麼時候是在捐錢。"
+          },
+          {
+            "title": "MAE / MFE 波幅",
+            "body": "每筆交易自動計算的最大有利/不利波幅,告訴你吃到了多少行情、又扛了多少浮虧。"
+          }
+        ]
+      },
+      "backtesting": {
+        "metaTitle": "免費 K 線回放回測 — TraderMemos",
+        "metaDescription": "對任意商品逐根 K 線回放,在模擬帳戶中練習,並用與實盤相同的報表分析結果。免費、自架。",
+        "eyebrow": "回測與回放",
+        "title": "先在昨天練習,再拿明天冒險",
+        "subtitle": "支援模擬帳戶持久化的 K 線回放 — 每一筆練習成交都進入與實盤相同的分析體系,讓你在投入資金前先量化一個策略。",
+        "blurb": "帶模擬帳戶的 K 線回放 — 練習結果用與實盤相同的報表分析。",
+        "points": [
+          {
+            "title": "任意商品,逐根 K 線",
+            "body": "按自己的節奏逐根推進歷史 K 線,像實盤一樣設置進場、出場與停損。"
+          },
+          {
+            "title": "可持久保存的模擬帳戶",
+            "body": "回放交易記入模擬帳戶,與實盤成績分開保存,但用同一套數學來分析。"
+          },
+          {
+            "title": "同一套分析",
+            "body": "期望值、MAE/MFE 與時段細分同樣適用於回放交易 — 一份可以像日誌一樣復盤的回測。"
+          },
+          {
+            "title": "再加蒙地卡羅",
+            "body": "用報表內建的蒙地卡羅模擬器,預估策略的回撤與波動區間。"
+          }
+        ]
+      },
+      "prop-firm-mode": {
+        "metaTitle": "Prop Firm 交易日誌 — TraderMemos",
+        "metaDescription": "追蹤考核回撤、單日虧損上限與進度。Prop 模式內建且免費 — 在違規之前發出警報。",
+        "eyebrow": "Prop 模式",
+        "title": "通過考核,守住帳戶。",
+        "subtitle": "把公司的最大回撤和單日虧損規則設定一次,TraderMemos 就會即時追蹤距離,在違規之前 — 而不是之後 — 提醒你。",
+        "blurb": "回撤距離、單日虧損上限、違規前警報 — 給每一個考核帳戶與正式帳戶。",
+        "points": [
+          {
+            "title": "回撤距離",
+            "body": "與移動式或固定式最大回撤的即時距離,儀表板上看得到,口袋裡也收得到。"
+          },
+          {
+            "title": "單日虧損上限",
+            "body": "設定公司的單日上限;接近時日誌會警告你,守住的日子也會被記錄下來。"
+          },
+          {
+            "title": "警報免費",
+            "body": "推播與 Webhook 警報從你自己的伺服器發出。你和違規警告之間沒有 Pro 方案擋路。"
+          },
+          {
+            "title": "所有帳戶,一本日誌",
+            "body": "考核帳戶、正式帳戶和個人帳戶並排管理 — 每個都有自己的規則。"
+          }
+        ]
+      },
+      "rule-compliance": {
+        "metaTitle": "交易規則遵守 — TraderMemos",
+        "metaDescription": "把風險規則寫一次,每筆交易都會自動對照檢查。看看遵守規則實際值多少損益。",
+        "eyebrow": "規則遵守",
+        "title": "你的規則,由你的日誌執行",
+        "subtitle": "單筆最大風險、單日最多筆數、必設停損、不加碼攤平 — TraderMemos 用你寫下的規則為每一筆交易評分。",
+        "blurb": "風險規則寫一次,每筆交易自動評分,紀律有了金額背書。",
+        "points": [
+          {
+            "title": "規則是資料",
+            "body": "在設定裡定義風險規則 — 而不是寫在一則你不會再讀的筆記裡。每筆交易自動接受合規檢查。"
+          },
+          {
+            "title": "遵守的價值",
+            "body": "報表把損益拆成守規則與破規則兩部分 — 紀律有了以美元計的價值。"
+          },
+          {
+            "title": "破規則警報",
+            "body": "交易破了規則就推播通知 — 趁你還來得及改變下一筆。"
+          },
+          {
+            "title": "檢查清單與 Playbook",
+            "body": "策略帶著進場條件;每日覆盤會問你:是不是照計畫交易。"
+          }
+        ]
+      },
+      "ai-your-keys": {
+        "metaTitle": "用自己金鑰的 AI 交易教練 — TraderMemos",
+        "metaDescription": "用你自己的 OpenAI 相容 API 金鑰做 AI 交易覆盤與截圖 OCR 匯入。資料只去你選的供應商 — 或哪裡都不去。",
+        "eyebrow": "AI,用你的金鑰",
+        "title": "沒有中間商的 AI 教練",
+        "subtitle": "帶上你自己的 OpenAI 相容金鑰 — OpenAI、Anthropic 或本機模型。日誌只呼叫你設定的供應商,你和你的資料之間沒有廠商 AI。",
+        "blurb": "用自己的 OpenAI 相容金鑰做 AI 覆盤與 OCR 匯入 — 完全本機的模型也支援。",
+        "points": [
+          {
+            "title": "你的供應商,你的帳單",
+            "body": "把 TraderMemos 指向任何 OpenAI 相容端點,直接付錢給供應商,隨時換模型。"
+          },
+          {
+            "title": "交易教練",
+            "body": "逐筆的 AI 覆盤,讀你的進場、出場、波幅和筆記 — 然後問那些讓人不舒服的問題。"
+          },
+          {
+            "title": "截圖 OCR 匯入",
+            "body": "拍下券商成交畫面,OCR 抽出成交紀錄並預先填好交易表單。"
+          },
+          {
+            "title": "歡迎本機模型",
+            "body": "跑 Ollama 或其他本機端點,交易資料完全不出你的機器。"
+          }
+        ]
+      }
+    }
+  },
+  "AlternativePages": {
+    "metaTitle": "TraderMemos 與雲端交易日誌 — 誠實比較",
+    "metaDescription": "TraderMemos 與 TradeZella、TraderSync、Tradervue、TraderWaves 的比較 — 包括對方贏的地方。",
+    "eyebrow": "比較",
+    "heading": "誠實的比較",
+    "sub": "雲端日誌真正贏的地方,和自架日誌贏的地方。不是排名文,也沒有聯盟連結。",
+    "readComparison": "閱讀比較",
+    "tableCategory": "項目",
+    "theyWinHeading": "{name} 贏的地方",
+    "tmWinsHeading": "TraderMemos 贏的地方",
+    "verdictHeading": "誠實的結論",
+    "disclaimer": "根據 2026 年 8 月的公開價格與功能頁面。產品會變 — 如果這裡有過時的內容,告訴我們,我們會修正。",
+    "disclaimerLink": "開一個 Issue →",
+    "pages": {
+      "tradezella": {
+        "metaTitle": "可自架的 TradeZella 替代品 | TraderMemos",
+        "metaDescription": "TradeZella vs TraderMemos,誠實比較:月費 $35 的雲端日誌贏在哪裡,免費、自架、分析更深的日誌又贏在哪裡。",
+        "blurb": "有課程和回測的精緻雲端日誌,對上免費的自架替代品 — 誠實比較。",
+        "title": "可自架的 TradeZella 替代品",
+        "subtitle": "TradeZella 是一個教育內容很強的精緻雲端日誌。TraderMemos 用 SaaS 的便利換來訂閱買不到的東西:整份交易紀錄放在你自己的檔案裡,分析更深,而且免費。",
+        "rows": [
+          {
+            "row": "價格",
+            "them": "月費 $35 訂閱",
+            "tm": "免費 — AGPL-3.0 開源"
+          },
+          {
+            "row": "資料存放",
+            "them": "TradeZella 的雲端",
+            "tm": "你伺服器上的 SQLite（或 Postgres）資料庫"
+          },
+          {
+            "row": "安裝",
+            "them": "註冊即用",
+            "tm": "任何伺服器上的 Docker Compose"
+          },
+          {
+            "row": "券商匯入",
+            "them": "廣泛的自動同步整合",
+            "tm": "IBKR Flex 同步、MT4/MT5 對帳單、9 家券商 CSV 預設"
+          },
+          {
+            "row": "回測與重播",
+            "them": "內建重播與回測",
+            "tm": "帶模擬帳戶的 K 棒重播 — 結果流入同一套分析"
+          },
+          {
+            "row": "分析深度",
+            "them": "50+ 報表、Zella Score",
+            "tm": "期望值、SQN、凱利比例、行為標記、規則遵守損益"
+          },
+          {
+            "row": "AI",
+            "them": "內建 AI,用他們的供應商",
+            "tm": "你自己的 OpenAI 相容金鑰 — 支援本機模型"
+          },
+          {
+            "row": "語言",
+            "them": "英文",
+            "tm": "English · 日本語 · 繁體中文 · 简体中文"
+          }
+        ],
+        "theyWin": [
+          "教育 — 課程、社群和上手體驗的完成度,不是自架軟體要競爭的領域",
+          "零安裝:不用架、不用維護",
+          "對美國主流券商的自動同步覆蓋面"
+        ],
+        "tmWins": [
+          "沒有訂閱 — AGPL-3.0,永遠免費",
+          "資料所有權:日誌是你機器上的檔案,不是一個可能被關掉的帳號",
+          "更深的交易數學:期望值、SQN、凱利比例、MAE/MFE、行為標記開箱即用",
+          "Prop 模式與規則遵守是內建,不是外掛",
+          "AI 用你自己的金鑰 — 用本機模型的話,資料完全不出機器"
+        ],
+        "verdict": "如果你要的是附課程、零維護的託管產品,TradeZella 對得起它的訂閱費。如果你想擁有日誌本身 — 資料、分析、AI 金鑰 — TraderMemos 做的實際分析更多,而且一毛錢都不用。"
+      },
+      "tradersync": {
+        "metaTitle": "可自架的 TraderSync 替代品 | TraderMemos",
+        "metaDescription": "TraderSync vs TraderMemos:業界最廣的券商支援,對上免費、自架、有行為分析的日誌。",
+        "blurb": "擁有 900+ 整合的券商匯入冠軍,對上一個你自己託管的日誌。",
+        "title": "可自架的 TraderSync 替代品",
+        "subtitle": "TraderSync 的 900+ 券商整合是業界最廣,TraderMemos 不打算比這個 — 它贏在匯入之後的事:更深的分析,在你自己的伺服器上,免費。",
+        "rows": [
+          {
+            "row": "價格",
+            "them": "7 天試用後,月費 $29.95 起",
+            "tm": "免費 — AGPL-3.0 開源"
+          },
+          {
+            "row": "資料存放",
+            "them": "TraderSync 的雲端",
+            "tm": "你伺服器上的 SQLite（或 Postgres）資料庫"
+          },
+          {
+            "row": "券商匯入",
+            "them": "900+ 券商 — 業界最廣",
+            "tm": "IBKR Flex 同步、MT4/MT5 對帳單、9 家券商 CSV 預設"
+          },
+          {
+            "row": "分析",
+            "them": "統計、模擬器、出場分析",
+            "tm": "期望值、SQN、凱利比例、MAE/MFE、時段/小時拆解"
+          },
+          {
+            "row": "行為分析",
+            "them": "錯誤標籤",
+            "tm": "自動偵測報復性交易、過度自信、損失趨避"
+          },
+          {
+            "row": "規則遵守與 Prop",
+            "them": "較高方案的考核工具",
+            "tm": "風險規則、遵守損益、Prop 回撤追蹤 — 免費"
+          },
+          {
+            "row": "AI",
+            "them": "頂級方案的 AI 回饋",
+            "tm": "你自己的 OpenAI 相容金鑰 — 支援本機模型"
+          },
+          {
+            "row": "語言",
+            "them": "英文",
+            "tm": "English · 日本語 · 繁體中文 · 简体中文"
+          }
+        ],
+        "theyWin": [
+          "900+ 券商自動匯入 — 業界最廣",
+          "多年累積的成熟產品",
+          "全代管雲端:維護全部有人處理"
+        ],
+        "tmWins": [
+          "免費 — 根本沒有「方案」這回事",
+          "資料在你自己的機器上",
+          "行為標記加上期望值、SQN、凱利比例,標準內建",
+          "Prop 模式與規則遵守不另收費",
+          "AI 用你自己的金鑰",
+          "英文、日文、繁體與簡體中文"
+        ],
+        "verdict": "如果你的券商只跟 TraderSync 自動同步,那份便利也許值得訂閱。如果 CSV 匯出或 IBKR Flex 就夠用,TraderMemos 匯入後的分析更深,而且這本日誌沒有人能把你鎖在門外。"
+      },
+      "tradervue": {
+        "metaTitle": "可自架的 Tradervue 替代品 | TraderMemos",
+        "metaDescription": "Tradervue 開創了現代交易日誌。TraderMemos 把它的 R 倍數與 MAE/MFE 報表帶到你自己的伺服器,免費。",
+        "blurb": "報表黃金標準的元祖交易日誌,對上一個現代的自架後繼者。",
+        "title": "可自架的 Tradervue 替代品",
+        "subtitle": "Tradervue 訂下了每個日誌都在抄的標準 — R 倍數報表、MAE/MFE、流動性分析。TraderMemos 把這種報表深度帶到你自己的伺服器,加上現代 UI 和行為分析。",
+        "rows": [
+          {
+            "row": "價格",
+            "them": "有免費方案;進階報表要付費",
+            "tm": "全部免費 — AGPL-3.0 開源"
+          },
+          {
+            "row": "資料存放",
+            "them": "Tradervue 的雲端",
+            "tm": "你伺服器上的 SQLite（或 Postgres）資料庫"
+          },
+          {
+            "row": "報表",
+            "them": "黃金標準:R 模式、MAE/MFE、流動性",
+            "tm": "R 倍數、MAE/MFE、期望值、SQN、凱利比例"
+          },
+          {
+            "row": "行為分析",
+            "them": "—",
+            "tm": "按時段標記報復性交易、過度自信、損失趨避"
+          },
+          {
+            "row": "規則遵守與 Prop",
+            "them": "—",
+            "tm": "風險規則、遵守損益、Prop 回撤追蹤"
+          },
+          {
+            "row": "分享",
+            "them": "日誌分享社群",
+            "tm": "可撤銷的唯讀分享連結 + 分享卡片"
+          },
+          {
+            "row": "AI",
+            "them": "—",
+            "tm": "用你自己金鑰的 AI 交易教練"
+          },
+          {
+            "row": "介面",
+            "them": "功能齊全,但看得出年紀",
+            "tm": "現代終端機風格、深色模式、原生 iOS / Android App"
+          }
+        ],
+        "theyWin": [
+          "磨了十多年的報表成熟度",
+          "公開日誌的分享社群",
+          "給活躍股票交易者的流動性與滑價分析"
+        ],
+        "tmWins": [
+          "自架帶來的完整所有權",
+          "全部免費",
+          "Tradervue 沒做的行為分析層",
+          "Prop 模式與規則遵守",
+          "用你自己金鑰的 AI",
+          "現代 UX 與原生行動 App"
+        ],
+        "verdict": "Tradervue 在它開創的報表上依然出色。TraderMemos 在當沖者每天用的報表上並駕齊驅,加上 Tradervue 沒做的行為分析,然後把整套東西放到你的硬體上。"
+      },
+      "traderwaves": {
+        "metaTitle": "可自架的 TraderWaves 替代品 | TraderMemos",
+        "metaDescription": "TraderWaves 把資金曲線分析、蒙地卡羅和警報鎖在 Pro 後面。TraderMemos 全部免費,跑在你自己的伺服器上。",
+        "blurb": "有 700+ 券商連線的免費增值日誌,對上一個根本沒有 Pro 方案的日誌。",
+        "title": "可自架的 TraderWaves 替代品",
+        "subtitle": "TraderWaves 的免費方案確實大方,700+ 券商連線也是真的。但真正重要的分析 — 資金曲線與回撤、蒙地卡羅、警報 — 都在 Pro 的另一邊。TraderMemos 沒有 Pro。",
+        "rows": [
+          {
+            "row": "價格",
+            "them": "免費方案 + Pro 月費 $19.99",
+            "tm": "全部免費 — AGPL-3.0 開源"
+          },
+          {
+            "row": "資料存放",
+            "them": "TraderWaves 的雲端",
+            "tm": "你伺服器上的 SQLite（或 Postgres）資料庫"
+          },
+          {
+            "row": "券商同步",
+            "them": "透過聚合器連 700+ 券商",
+            "tm": "IBKR Flex 同步、MT4/MT5 對帳單、9 家券商 CSV 預設"
+          },
+          {
+            "row": "資金曲線與回撤分析",
+            "them": "Pro",
+            "tm": "免費"
+          },
+          {
+            "row": "蒙地卡羅模擬",
+            "them": "Pro",
+            "tm": "免費 — 內建於報表"
+          },
+          {
+            "row": "警報",
+            "them": "Pro(價格、新聞、時段、帳戶)",
+            "tm": "免費 — 風險規則、虧損上限、Prop 回撤,從你自己的伺服器發出"
+          },
+          {
+            "row": "行為分析",
+            "them": "智慧洞察",
+            "tm": "報復性交易、過度自信、損失趨避偵測 + SQN、凱利比例"
+          },
+          {
+            "row": "規則遵守與 Prop 模式",
+            "them": "—",
+            "tm": "內建,免費"
+          },
+          {
+            "row": "回測",
+            "them": "Pro 無限制",
+            "tm": "帶模擬帳戶的 K 棒重播 — 結果進同一套分析"
+          }
+        ],
+        "theyWin": [
+          "透過即時聚合器的券商連線能力",
+          "自選清單與瀏覽器內圖表等市場功能的廣度",
+          "註冊就能開始的零安裝免費方案"
+        ],
+        "tmWins": [
+          "沒有任何功能被鎖 — Pro 根本不存在",
+          "更深的分析:期望值、SQN、凱利比例、行為標記",
+          "資料所有權與自架",
+          "警報從你自己的伺服器免費發出",
+          "英文、日文、繁體與簡體中文",
+          "AGPL-3.0 開源"
+        ],
+        "verdict": "TraderWaves 是今天最強的免費雲端日誌 — 直到你需要 Pro 後面的那些分析。TraderMemos 的答案是結構性的:軟體跑在你自己手上,付費方案根本無從存在。"
+      }
+    }
+  }
+}

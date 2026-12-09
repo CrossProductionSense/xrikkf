@@ -1,0 +1,74 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# Self-host stack — pulls published images from Docker Hub by default.
+#
+# Username / tag (Compose loads `.env` automatically):
+#   DOCKERHUB_USERNAME  — Hub namespace that owns the images (default: sinhong2011)
+#   TM_IMAGE_TAG        — image tag (default: latest; prefer a semver in production)
+#
+#   cp .env.example .env   # then edit DOCKERHUB_USERNAME if you fork/publish your own
+#
+# Build from source instead:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
+#   # or: make up-build
+
+services:
+  api:
+    image: ${DOCKERHUB_USERNAME:-sinhong2011}/tradermemos-api:${TM_IMAGE_TAG:-latest}
+    ports:
+      - "8080:8080"
+    environment:
+      # Production: export TM_JWT_SECRET=$(openssl rand -hex 32) and omit ALLOW_INSECURE.
+      TM_JWT_SECRET: ${TM_JWT_SECRET:-change-me}
+      TM_ALLOW_INSECURE_JWT: ${TM_ALLOW_INSECURE_JWT:-true}
+      TM_ALLOW_REGISTRATION: ${TM_ALLOW_REGISTRATION:-false}
+      TM_DATABASE_URL: ${TM_DATABASE_URL:-sqlite:///data/tradermemos.db}
+      TM_ATTACH_DIR: ${TM_ATTACH_DIR:-/data/attachments}
+      # Scheduled SQLite snapshots. /data/backups sits inside the tm_data volume;
+      # bind-mount a host path and point this at it to sync snapshots off-site.
+      TM_BACKUP_ENABLED: ${TM_BACKUP_ENABLED:-true}
+      TM_BACKUP_DIR: ${TM_BACKUP_DIR:-/data/backups}
+      TM_BACKUP_KEEP: ${TM_BACKUP_KEEP:-14}
+      TM_BACKUP_INTERVAL_MIN: ${TM_BACKUP_INTERVAL_MIN:-1440}
+      TM_MARKET_DATA_ENABLED: ${TM_MARKET_DATA_ENABLED:-true}
+      TM_MARKET_DATA_PROVIDER: ${TM_MARKET_DATA_PROVIDER:-yahoo}
+      TM_MARKET_DATA_API_KEY: ${TM_MARKET_DATA_API_KEY:-}
+      TM_OCR_ENABLED: ${TM_OCR_ENABLED:-false}
+      TM_SHARE_LINKS_ENABLED: ${TM_SHARE_LINKS_ENABLED:-false}
+      TM_MCP_ENABLED: ${TM_MCP_ENABLED:-true}
+      TM_OCR_VISION_BASE_URL: ${TM_OCR_VISION_BASE_URL:-https://api.openai.com/v1}
+      TM_OCR_VISION_API_KEY: ${TM_OCR_VISION_API_KEY:-}
+      TM_OCR_VISION_MODEL: ${TM_OCR_VISION_MODEL:-gpt-4o-mini}
+      # Only needed when the SPA is on another origin (Vercel/CF Pages).
+      # Same-origin Docker (web → /api proxy) should leave this empty.
+      TM_CORS_ORIGINS: ${TM_CORS_ORIGINS:-}
+    volumes:
+      - tm_data:/data
+    restart: unless-stopped
+    healthcheck:
+      # debian-slim has no curl/wget; bash /dev/tcp reaches /healthz instead.
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3; grep -q "200 OK" <&3',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+  web:
+    image: ${DOCKERHUB_USERNAME:-sinhong2011}/tradermemos-web:${TM_IMAGE_TAG:-latest}
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  tm_data:
